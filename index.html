@@ -6,6 +6,9 @@
 <title>Smart Prospect</title>
 <meta name="description" content="Smart Prospect : trouver sur OpenStreetMap des petites entreprises sans site ou avec un site bas de gamme, les noter, les contacter sur WhatsApp et suivre leur statut.">
 <meta name="theme-color" content="#E7E4DD">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -614,10 +617,12 @@ function vSearch(){
   </div>
   <div class="btns" style="margin-top:12px"><button class="btn pri" ${R.loading?'disabled':''}>${ic('search',18)}${R.loading?'Recherche…':'Rechercher'}</button></div>
  </form>
- <details class="card" style="margin-top:12px"><summary>Ajouter depuis Google Maps ${ic('plus',18)}</summary>
+ <details class="card" id="mBox" style="margin-top:12px" ${SHARE?'open':''}><summary>Ajouter depuis Google Maps ${ic('plus',18)}</summary>
   <form id="mForm" class="form">
-   <label class="f full">Coller le partage Google Maps (nom, adresse, lien)<textarea class="in" id="mPaste" style="min-height:90px" placeholder="Collez ici le texte copié via « Partager » dans Google Maps"></textarea></label>
+   ${SHARE?'<p class="full sm" style="background:var(--acc);border-radius:12px;padding:10px 12px">Partage reçu : vérifiez les champs, ajoutez le téléphone si besoin, puis « Ajouter au suivi ».</p>':''}
+   <label class="f full">Coller le partage Google Maps (nom, adresse, lien)<textarea class="in" id="mPaste" style="min-height:90px" placeholder="Sur Android : Google Maps › Partager › Smart Prospect. Sinon, collez ici le texte copié.">${esc(SHARE||'')}</textarea></label>
    <label class="f">Nom<input class="in" id="mName" required></label>
+   <label class="f">Adresse<input class="in" id="mAddr"></label>
    <label class="f">Téléphone<input class="in" id="mPhone" inputmode="tel" placeholder="+212 6…"></label>
    <label class="f">Site ou page Facebook<input class="in" id="mSite" placeholder="Laisser vide si aucun"></label>
    <label class="f">Ville<input class="in" id="mCity" value="${esc(L.city)}"></label>
@@ -679,7 +684,9 @@ function vSettings(){
 }
 
 /* ---------- Fiche prospect ---------- */
-function openP(id){const p=getP(id);if(!p)return;M={id,lang:langFor(p),text:null,ok:false};renderSheet();$('#sheet').classList.add('open')}
+function openP(id){const p=getP(id);if(!p)return;M={id,lang:langFor(p),text:null,ok:false};
+ try{localStorage.setItem('smartprospect.last',JSON.stringify({id,at:now()}))}catch(e){} /* pour rattacher un lien WhatsApp partagé ensuite */
+ renderSheet();$('#sheet').classList.add('open')}
 function closeP(){M=null;$('#sheet').classList.remove('open')}
 function renderSheet(){
  const p=getP(M.id);if(!p){closeP();return}
@@ -708,11 +715,11 @@ function renderSheet(){
   ${p.website&&sc.sk.kind!=='social'?`<div class="btns" style="margin-top:12px"><button class="btn" data-a="psi" id="psiBtn">${ic('spark',18)}${p.psi?'Relancer l\'analyse du site':'Analyser le site (PageSpeed)'}</button></div>`:''}</div>
  <div class="card"><h2 style="margin-bottom:12px">Coordonnées</h2>
   ${RANK[reach(p)]>=3?`<div class="panel" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>${reachTag(p)}</span><span class="sm">${reach(p)==='wa'?'Prêt : écrivez-lui directement ci-dessous.':'Numéro mobile : vous pouvez écrire directement ci-dessous.'}</span></div>`:''}
-  <details class="panel" style="margin-bottom:12px" ${RANK[reach(p)]>=3?'':'open'}>
+  <details class="panel" style="margin-bottom:12px" ${RANK[reach(p)]>=3&&!M.paste?'':'open'}>
    <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px"><b style="font-weight:500">${RANK[reach(p)]>=3?'Chercher un autre numéro WhatsApp (facultatif)':'Trouver le WhatsApp'}</b>${RANK[reach(p)]>=3?'':reachTag(p)}</summary>
    <p class="mut sm" style="margin:6px 0 10px">${p.phone?'Ce numéro est un fixe ou n\'a pas WhatsApp. ':'Aucun numéro sur la carte. '}Ouvrez une page, repérez le bouton ou le numéro WhatsApp, puis collez-le ici.</p>
    <div class="btns">${find.filter(x=>x[0]).map(([u,l])=>`<a class="btn sm" style="background:#fff" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}</div>
-   <div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="waPaste" style="background:#fff" placeholder="Coller wa.me/… ou le numéro WhatsApp" autocomplete="off"><button class="btn pri" data-a="wasave">Valider</button></div>
+   <div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="waPaste" style="background:#fff" placeholder="Coller wa.me/… ou le numéro WhatsApp" autocomplete="off" value="${esc(M.paste||'')}"><button class="btn pri" data-a="wasave">Valider</button></div>
    <div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-a="nowa">${p.noWa?'Annuler « Pas de WhatsApp »':'Ce numéro n\'a pas WhatsApp'}</button></div>
   </details>
   <div class="form">
@@ -753,7 +760,7 @@ const A={
   const n=parseWa(v,p.country);
   if(!n){toast('Aucun numéro reconnu dans ce texte',true);return}
   if(p.phone&&p.phone!==n&&!p.wa)p.phoneAlt=p.phone; // on garde le numéro d'origine (souvent le fixe) pour les appels
-  p.phone=n;p.wa=true;p.noWa=false;p.keys=await keysOf(p);M.text=null;
+  p.phone=n;p.wa=true;p.noWa=false;p.keys=await keysOf(p);M.text=null;M.paste='';
   if(S.prospects[p.id]){hist(p,'WhatsApp confirmé : '+fmtPhone(n));save()}else saveR();
   toast('WhatsApp confirmé : '+fmtPhone(n));render();
  },
@@ -811,6 +818,7 @@ document.addEventListener('input',e=>{
  if(t.id==='notes'&&M){const p=S.prospects[M.id];if(p){p.notes=t.value;save()}}
  if(t.id==='bq'){UI.q=t.value;const pos=t.selectionStart;render();const n=$('#bq');n.focus();n.setSelectionRange(pos,pos)}
  if(t.id==='mPaste')parsePaste(t.value);
+ if(t.id==='waPaste'&&M)M.paste=t.value;
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
@@ -848,27 +856,57 @@ document.addEventListener('submit',async e=>{
  }
  if(e.target.id==='mForm'){
   const cty=$('#mCountry').value,site=$('#mSite').value.trim(),paste=$('#mPaste').value;
-  const url=(paste.match(/https?:\/\/\S+/)||[''])[0];
-  const lines=paste.split('\n').map(s=>s.trim()).filter(s=>s&&!/^https?:/.test(s));
-  const p={id:'gm-'+uid(),src:'Google Maps (ajout manuel)',name:$('#mName').value.trim(),sector:$('#mSector').value,country:cty,city:$('#mCity').value.trim(),address:lines[1]||'',
+  const sh=parseShare(paste),addr=$('#mAddr').value.trim(),url=/google|goo\.gl/i.test(sh.url)?sh.url:'';
+  const p={id:'gm-'+uid(),src:'Google Maps (ajout manuel)',name:$('#mName').value.trim(),sector:$('#mSector').value,country:cty,city:$('#mCity').value.trim().replace(/(^|[\s-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase()),address:addr,
    phone:normPhone($('#mPhone').value,cty),website:/facebook|instagram/i.test(site)?'':site,facebook:/facebook/i.test(site)?site:'',instagram:/instagram/i.test(site)?site:'',
-   mapsUrl:url||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#mName').value)),fields:[$('#mPhone').value,site,lines[1]].filter(Boolean).length};
+   wa:sh.wa&&normPhone($('#mPhone').value,cty)===sh.wa,
+   mapsUrl:url||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#mName').value+' '+addr)),fields:[$('#mPhone').value,site,addr].filter(Boolean).length};
   p.keys=await keysOf(p);
   if(isExcluded(p)){toast('Cette entreprise est dans la liste d\'exclusion',true);return}
   if(isTracked(p,trackedIndex())){toast('Déjà dans le suivi',true);return}
-  track(p);toast('Ajouté au suivi');e.target.reset();openP(p.id);
+  track(p);toast('Ajouté au suivi');SHARE='';e.target.reset();openP(p.id);
  }
 });
+/* ---------- Partage (Android) et collage ---------- */
+// Découpe un partage Google Maps : « Nom\nAdresse\nhttps://maps.app.goo.gl/… » ou « Nom, adresse https://… »
+function parseShare(v){
+ v=String(v||'');
+ const url=(v.match(/https?:\/\/\S+/)||[''])[0];
+ let lines=[...new Set(v.split('\n').map(s=>s.replace(/https?:\/\/\S+/g,'').replace(/[★☆].*$/,'').trim()).filter(Boolean))];
+ if(lines.length===1&&lines[0].includes(',')){const i=lines[0].indexOf(',');lines=[lines[0].slice(0,i),lines[0].slice(i+1)].map(s=>s.trim())}
+ const waM=v.match(/(?:wa\.me\/|phone=)\+?(\d{6,15})/i);
+ const ph=waM?'+'+waM[1]:(v.replace(/https?:\/\/\S+/g,'').match(/\+?\d[\d\s().-]{7,}\d/)||[''])[0];
+ return{name:lines[0]||'',address:lines.slice(1).join(', '),url,phone:ph,wa:waM?valid(waM[1]):''};
+}
 function parsePaste(v){
- const lines=v.split('\n').map(s=>s.trim()).filter(s=>s&&!/^https?:/.test(s));
- if(lines[0]&&!$('#mName').value)$('#mName').value=lines[0];
- const ph=v.match(/(\+?\d[\d .-]{7,}\d)/);if(ph&&!$('#mPhone').value)$('#mPhone').value=ph[1];
+ const s=parseShare(v),set=(id,x)=>{const e=$(id);if(e&&x&&!e.value)e.value=x};
+ set('#mName',s.name);set('#mAddr',s.address);set('#mPhone',s.phone);
+}
+// Ce qu'Android envoie quand on partage vers l'app (?title=…&text=…&url=…)
+let SHARE='';
+function handleShare(){
+ const q=new URLSearchParams(location.search),all=['title','text','url'].map(k=>q.get(k)||'').filter(Boolean);
+ if(!all.length)return;
+ history.replaceState(null,'',location.pathname+'#recherche');
+ const v=[...new Set(all.join('\n').split('\n'))].join('\n');
+ // Lien WhatsApp partagé depuis Facebook / Instagram juste après avoir ouvert une fiche : on le rattache à cette fiche
+ let last=null;try{last=JSON.parse(localStorage.getItem('smartprospect.last'))}catch(e){}
+ const isMaps=/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(v);
+ if(!isMaps&&/wa\.me\/|whatsapp\.com\/send|phone=/i.test(v)&&last&&now()-last.at<30*60e3&&getP(last.id)){
+  openP(last.id);M.paste=v;
+  toast('Lien WhatsApp reçu pour « '+getP(last.id).name+' » : touchez Valider');return;
+ }
+ SHARE=v;
 }
 
 window.SP={get R(){return R},get S(){return S},search,geocode,overpass}; // aide au débogage (console)
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 purge();setInterval(purge,36e5);
+handleShare();
 render();
+if(SHARE)parsePaste(SHARE);
+// Installation (PWA) : le service worker n'est actif qu'en https (GitHub Pages) ou en local
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
