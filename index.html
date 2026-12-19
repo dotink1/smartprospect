@@ -243,6 +243,7 @@ const T={
   q:'Je peux vous envoyer une courte vidéo d\'une minute pour vous montrer à quoi ça pourrait ressembler ?',
   stop:'Répondez STOP pour ne plus être contacté.',
   fu:'Bonjour, je me permets de revenir vers vous au sujet de mon message pour {n}. Souhaitez-vous recevoir la vidéo d\'une minute ?',
+  vid:'Voici la vidéo de la maquette du site de {n}. Dites-moi ce que vous en pensez !',
   link:'Voici la maquette du site de {n} : {u}\nElle peut être en ligne à votre nom en 48 h. Nos packs démarrent à {x}.'},
  en:{hi:'Hello,',
   obs:{none:'I came across {n} on the map in {v}, but couldn\'t find a website for your business.',
@@ -257,6 +258,7 @@ const T={
   q:'Would you like me to send a 1-minute video showing what it could look like?',
   stop:'Reply STOP to opt out.',
   fu:'Hello, just following up on my message about {n}. Would you like me to send the 1-minute video?',
+  vid:'Here is the video of the website mockup for {n}. Let me know what you think!',
   link:'Here is the mockup of {n}\'s website: {u}\nIt can be live under your name within 48 hours. Our packages start at {x}.'},
  ar:{hi:'السلام عليكم،',
   obs:{none:'رأيت {n} على الخريطة في {v}، لكنني لم أجد لكم موقعًا إلكترونيًا.',
@@ -271,6 +273,7 @@ const T={
   q:'هل تودّون أن أرسل لكم فيديو قصيرًا مدته دقيقة واحدة لتروا كيف سيبدو؟',
   stop:'أرسلوا STOP إذا لم ترغبوا في تلقي رسائل أخرى.',
   fu:'السلام عليكم، أعود إليكم بخصوص رسالتي السابقة عن {n}. هل تودّون أن أرسل لكم الفيديو القصير؟',
+  vid:'هذا فيديو نموذج موقع {n}. أخبروني برأيكم!',
   link:'هذا نموذج موقع {n}: {u}\nيمكن أن يكون جاهزًا باسمكم خلال 48 ساعة. باقاتنا تبدأ من {x}.'}
 };
 
@@ -519,6 +522,7 @@ function message(p,lang,kind){
  const city=String(p.city||'').split(lang==='ar'?/[ⴰ-⵿]/:/[ⴰ-⵿؀-ۿ]/)[0].trim()||p.city||'';
  const fill=s=>s.replace('{n}',p.name||'').replace('{v}',city.replace(/(^|[\s-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase())).replace('{h}',sk.host||'').replace('{p}',p.psi?.perf??'');
  if(kind==='fu')return fill(t.fu)+'\n\n'+S.settings.sig[lang]+'\n'+t.stop;
+ if(kind==='vid')return fill(t.vid);
  if(kind==='link')return fill(t.link).replace('{u}',p.demo?.url||'').replace('{x}',priceTxt(p,lang))+'\n\n'+S.settings.sig[lang];
  let o=sk.kind;
  if(p.psi?.down)o='down';else if(sk.kind==='pro'||sk.kind==='http'&&p.psi){o=p.psi&&p.psi.perf<60?'slow':p.psi&&!p.psi.https?'http':'ok'}
@@ -579,20 +583,37 @@ const FMT={booking:'Page de réservation',vitrine:'Site vitrine',commande:'Landi
 const fmtOf=p=>SEC(p.sector)?.demo||'vitrine';
 const VID={fr:{h:'Votre site, prêt en 48 h',p:'Packs à partir de {x}'},en:{h:'Your website, ready in 48 hours',p:'Packages from {x}'},ar:{h:'موقعكم جاهز خلال 48 ساعة',p:'باقات ابتداءً من {x}'}};
 
+// Gemini : réessaie quand le serveur est saturé, puis passe sur un modèle de secours
+const GEM_FALLBACK=['gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash'];
+async function geminiOnce(model,prompt){
+ const s=S.settings;let r;
+ try{r=await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':s.geminiKey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})},90000)}
+ catch(e){return{retry:true,err:'Gemini ne répond pas : vérifiez votre connexion.'}}
+ const j=await r.json().catch(()=>({}));
+ if(r.ok){
+  const txt=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').replace(/^\s*```(?:json)?|```\s*$/g,'');
+  try{return{ok:JSON.parse(txt)}}catch(e){return{retry:true,err:'Réponse Gemini illisible.'}}
+ }
+ if(r.status===400||r.status===403)return{fatal:'Clé Gemini refusée : vérifiez-la dans Réglages.'};
+ if(r.status===404)return{next:true,err:'Modèle Gemini introuvable.'};
+ if(r.status===429)return{next:true,quota:true,err:'Quota gratuit Gemini atteint : réessayez dans une minute.'};
+ return{retry:true,next:true,err:'Gemini est saturé en ce moment : nouvel essai automatique plus tard.'}; // 500, 503…
+}
 async function gemini(prompt){
  const s=S.settings;if(!s.geminiKey)throw new Error('Ajoutez votre clé Gemini dans Réglages.');
- let r;
- try{r=await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.geminiModel||DEF.geminiModel)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':s.geminiKey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})},90000)}
- catch(e){throw new Error('Gemini ne répond pas : vérifiez votre connexion.')}
- const j=await r.json().catch(()=>({}));
- if(!r.ok){
-  if(r.status===429)throw new Error('Quota gratuit Gemini atteint : réessayez dans une minute.');
-  if(r.status===404)throw new Error('Modèle Gemini introuvable : changez son nom dans Réglages.');
-  if(r.status===400||r.status===403)throw new Error('Clé Gemini refusée : vérifiez-la dans Réglages.');
-  throw new Error('Gemini : '+String(j.error?.message||r.status).slice(0,140));
+ const models=[...new Set([s.geminiModel||DEF.geminiModel,...GEM_FALLBACK])];
+ let last='Gemini est saturé en ce moment : réessayez plus tard.',quota=true;
+ for(const m of models){
+  for(let i=0;i<2;i++){
+   const r=await geminiOnce(m,prompt);
+   if(r.ok)return r.ok;
+   if(r.fatal)throw new Error(r.fatal);
+   last=r.err;if(!r.quota)quota=false;
+   if(r.next&&!r.retry)break;
+   await wait(4000*(i+1));
+  }
  }
- const txt=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').replace(/^\s*```(?:json)?|```\s*$/g,'');
- try{return JSON.parse(txt)}catch(e){throw new Error('Réponse Gemini illisible : réessayez.')}
+ const e=new Error(quota?'Quota gratuit Gemini atteint : réessayez dans une minute.':last);e.busy=true;throw e;
 }
 function demoPrompt(p,lang){
  const f=fmtOf(p),L={fr:'français',en:'anglais',ar:'arabe standard moderne'}[lang];
@@ -809,7 +830,9 @@ async function autoTick(){
  if(!p)return;autoBusy=true;
  try{await createDemo(p,{lang:langFor(p),showPrice:s.showPrice,photos:[],auto:true});p.demoFails=0;delete p.demoErr}
  catch(e){
-  queueDemoDel(p);p.demoFails=(p.demoFails||0)+1;p.demoErr=e.message;
+  queueDemoDel(p);p.demoErr=e.message;
+  if(e.busy){autoPause=now()+3*60e3;save();return}
+  p.demoFails=(p.demoFails||0)+1;
   if(/Quota/i.test(e.message))autoPause=now()+90e3;
   else if(/clé|Jeton|Modèle/i.test(e.message))autoPause=now()+10*60e3;
   else if(p.demoFails>=3){p.demoSkip=true;hist(p,'Démo automatique abandonnée : '+e.message)}
@@ -829,11 +852,11 @@ function readyCard(){
  setTimeout(()=>ready.filter(p=>p.contactedAt&&!p.demo.sentAt).slice(0,8).forEach(prefetchVideo),0);
  const step=p=>{const d=p.demo,id=esc(p.id),lang=langFor(p);
   if(!p.contactedAt)return p.phone?`<a class="btn pri" data-a="qmsg" data-id="${id}" href="${esc(waHref(p,message(p,lang,'')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le message</a>`:`<button class="btn" data-a="open" data-id="${id}">Ajouter le numéro</button>`;
-  if(!d.sentAt)return VC[d.slug]?`<button class="btn pri" data-a="qvid" data-id="${id}">${ic('wa',18)}Il a dit oui : envoyer la vidéo</button>`:`<button class="btn" disabled>Téléchargement de la vidéo…</button>`;
+  if(!d.sentAt)return`<div class="btns">${VC[d.slug]?`<button class="btn ${d.savedAt?'':'pri'}" data-a="qvsave" data-id="${id}">${d.savedAt?'Vidéo enregistrée ✓':'1. Enregistrer la vidéo'}</button>`:`<button class="btn" disabled>Téléchargement…</button>`}<a class="btn ${d.savedAt?'pri':''}" data-a="qvwa" data-id="${id}" href="${esc(waHref(p,message(p,lang,'vid')))}" target="_blank" rel="noopener">${ic('wa',18)}2. Ouvrir WhatsApp</a></div>`;
   if(!d.url)return`<button class="btn" data-a="qpub" data-id="${id}">${ic('globe',18)}Publier le site</button>`;
   return`<a class="btn pri" data-a="qlink" data-id="${id}" href="${esc(waHref(p,message(p,lang,'link')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le lien et le prix</a>`;
  };
- const lab=p=>!p.contactedAt?'1 · Premier message':!p.demo.sentAt?'2 · Vidéo, après sa réponse':!p.demo.url?'3 · Mise en ligne':'4 · Lien et prix';
+ const lab=p=>!p.contactedAt?'1 · Premier message':!p.demo.sentAt?'2 · Vidéo, après sa réponse : joignez-la avec le trombone':!p.demo.url?'3 · Mise en ligne':'4 · Lien et prix';
  return`<div class="card" style="margin-bottom:12px"><div class="head" style="margin-bottom:6px"><h2>Prêts à envoyer</h2><span class="tag ${autoOn()?'acc':''}">${autoOn()?(wip?wip+' démo'+(wip>1?'s':'')+' en préparation':'Démos automatiques actives'):'Démos automatiques en pause'}</span></div>
   ${!autoOn()?`<p class="mut sm">Activez-les dans Réglages › Démos et vidéos (clé Gemini, jeton GitHub, « Préparer GitHub »).</p>`:''}
   <div class="list">${ready.length?ready.map(p=>`<div class="row" style="flex-wrap:wrap"><div class="av">${initials(p.name)}</div><div class="grow" style="min-width:150px;cursor:pointer" data-a="open" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="meta">${lab(p)}${p.contactedAt&&!p.repliedAt?' · contacté il y a '+daysAgo(p.contactedAt)+' j':''}</div></div>${step(p)}</div>`).join(''):`<div class="empty"><b>Rien à envoyer pour l'instant</b>Ajoutez des prospects au Suivi : leur démo et leur vidéo se préparent toutes seules.</div>`}</div></div>`;
@@ -1140,6 +1163,12 @@ const A={
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;toast('Partage impossible : ouvrez la fiche › Télécharger',true);return}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('Vidéo téléchargée : envoyez-la depuis WhatsApp')}
   if(!p.repliedAt){p.repliedAt=now();log('reply',p)}p.demo.sentAt=now();p.updatedAt=now();hist(p,'Vidéo de démo envoyée');save();render()},
+ qvsave:async b=>{const p=S.prospects[b.dataset.id],f=VC[p?.demo?.slug];if(!f)return;
+  let ok=false;
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:p.name});ok=true}catch(e){if(e.name==='AbortError')return}}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=(p.name||'demo').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()+' - démo.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Vidéo enregistrée dans Téléchargements')}
+  p.demo.savedAt=now();hist(p,'Vidéo enregistrée');save();render()},
+ qvwa:b=>{const p=S.prospects[b.dataset.id];if(!p)return;if(!p.repliedAt){p.repliedAt=now();log('reply',p)}p.demo.sentAt=now();p.updatedAt=now();hist(p,'WhatsApp ouvert pour envoyer la vidéo');save();setTimeout(render,50)},
  qpub:async b=>{const p=S.prospects[b.dataset.id];b.disabled=true;b.textContent='Publication…';try{await publishDemo(p);toast('Site publié : le lien fonctionne d\'ici 1 à 2 minutes')}catch(e){toast(e.message,true)}render()},
  qlink:b=>{const p=S.prospects[b.dataset.id];if(!p)return;p.demo.done=true;hist(p,'Lien et prix envoyés');save();setTimeout(render,50)},
  ghsetup:async b=>{b.disabled=true;b.textContent='Préparation (30 s)…';try{await ghSetup();toast('GitHub est prêt')}catch(e){toast(e.message,true)}render()},
