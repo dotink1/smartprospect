@@ -1117,7 +1117,6 @@ function renderSheet(){
   </div>
   <div class="kv" style="margin-top:12px">${p.phoneAlt?`<span>Autre tél.</span><span><a href="tel:+${esc(p.phoneAlt)}">${esc(fmtPhone(p.phoneAlt))}</a></span>`:''}${p.address?`<span>Adresse</span><span>${esc(p.address)}</span>`:''}${p.email?`<span>Email</span><span>${esc(p.email)}</span>`:''}${p.hours?`<span>Horaires</span><span class="sm">${esc(p.hours)}</span>`:''}<span>Liens</span><span class="btns sm">${link(p.mapsUrl,'Google Maps')}${link(p.osmUrl,'OpenStreetMap')}${link(p.website,'Site')}${link(p.facebook,'Facebook')}${link(p.instagram,'Instagram')}</span></div>
  </div>
- ${S.settings.autoDemo?demoCard(p):''}
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Message WhatsApp</h2><div class="pills">${[['fr','FR'],['en','EN'],['ar','AR']].map(([k,l])=>`<button class="pill ${M.lang===k?'on':''}" data-a="lang" data-v="${k}">${l}</button>`).join('')}</div></div>
   <textarea class="in" id="msg" style="margin-top:12px" ${M.lang==='ar'?'dir="rtl"':''}>${esc(M.text)}</textarea>
   <div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-a="regen">Message initial</button><button class="btn ghost sm" data-a="regenfu">Message de relance</button><button class="btn ghost sm" data-a="copy">${ic('copy',16)}Copier</button></div>
