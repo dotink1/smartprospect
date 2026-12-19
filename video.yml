@@ -1,0 +1,45 @@
+# Filme une démo au format téléphone et range le MP4 dans la branche « videos ».
+# Copié automatiquement dans le dépôt privé des démos par le bouton « Préparer GitHub » de Smart Prospect.
+name: video
+run-name: Vidéo ${{ inputs.slug }}
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Démo à filmer (dossier demos/<slug>)
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: video
+  cancel-in-progress: false
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SLUG: ${{ inputs.slug }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer le navigateur
+        run: |
+          npm i --no-save --silent playwright@1
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Filmer la démo
+        run: node tools/record.mjs "$SLUG"
+      - name: Ranger la vidéo (branche videos, sans historique pour garder le dépôt léger)
+        run: |
+          cd "$RUNNER_TEMP"
+          git init -q pub && cd pub
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin videos 2>/dev/null; then git checkout -q FETCH_HEAD -- . ; fi
+          mkdir -p videos
+          cp "$GITHUB_WORKSPACE/out/$SLUG.mp4" videos/
+          git add -A
+          git -c user.name="smart-prospect" -c user.email="smart-prospect@users.noreply.github.com" commit -qm "Vidéo $SLUG"
+          git push -qf origin HEAD:videos

@@ -183,31 +183,43 @@ const C={
  US:{n:'États-Unis',cc:'us',dial:'1',lang:'en'}
 };
 // tier : h = forte capacité à investir, m = intermédiaire, l = panier modeste. sol = solution proposée dans le message.
+// demo : format de la maquette générée (booking = réservation, vitrine, commande, inscription)
 const SECTORS=[
- {k:'dentiste',label:'Dentistes',tier:'h',sol:'booking',sel:[['amenity','dentist'],['healthcare','dentist']]},
- {k:'medecin',label:'Médecins',tier:'h',sol:'booking',sel:[['amenity','doctors'],['healthcare','doctor']]},
- {k:'clinique',label:'Cliniques',tier:'h',sol:'booking',sel:[['amenity','clinic'],['healthcare','clinic']]},
- {k:'kine',label:'Kinés / paramédical',tier:'h',sol:'booking',sel:[['healthcare','physiotherapist'],['healthcare','psychotherapist'],['healthcare','speech_therapist']]},
- {k:'veto',label:'Vétérinaires',tier:'h',sol:'booking',sel:[['amenity','veterinary']]},
- {k:'immo',label:'Agences immobilières',tier:'h',sol:'immo',sel:[['office','estate_agent'],['shop','estate_agent']]},
- {k:'avocat',label:'Avocats / notaires',tier:'h',sol:'booking',sel:[['office','lawyer'],['office','notary']]},
- {k:'comptable',label:'Comptables',tier:'h',sol:'site',sel:[['office','accountant'],['office','tax_advisor']]},
- {k:'architecte',label:'Architectes',tier:'h',sol:'site',sel:[['office','architect']]},
- {k:'autoecole',label:'Auto-écoles',tier:'h',sol:'booking',sel:[['amenity','driving_school']]},
- {k:'sport',label:'Salles de sport',tier:'h',sol:'booking',sel:[['leisure','fitness_centre']]},
- {k:'formation',label:'Centres de formation',tier:'h',sol:'booking',sel:[['amenity','language_school'],['amenity','training'],['amenity','music_school'],['amenity','prep_school']]},
- {k:'beaute',label:'Instituts de beauté / spa',tier:'h',sol:'booking',sel:[['shop','beauty'],['shop','massage'],['leisure','spa']]},
- {k:'hotel',label:'Hôtels / maisons d\'hôtes',tier:'h',sol:'hotel',sel:[['tourism','hotel'],['tourism','guest_house']]},
- {k:'garage',label:'Garages / concessions',tier:'h',sol:'site',sel:[['shop','car_repair'],['shop','car']]},
- {k:'opticien',label:'Opticiens',tier:'m',sol:'booking',sel:[['shop','optician']]},
- {k:'restaurant',label:'Restaurants',tier:'m',sol:'resto',sel:[['amenity','restaurant']]},
- {k:'coiffeur',label:'Coiffeurs / barbiers',tier:'m',sol:'booking',sel:[['shop','hairdresser']]},
- {k:'boutique',label:'Boutiques de mode',tier:'m',sol:'shop',sel:[['shop','clothes'],['shop','shoes']]},
- {k:'bijou',label:'Bijouteries',tier:'m',sol:'shop',sel:[['shop','jewelry']]},
- {k:'meuble',label:'Meubles / déco',tier:'m',sol:'shop',sel:[['shop','furniture'],['shop','interior_decoration']]},
- {k:'fleuriste',label:'Fleuristes',tier:'l',sol:'shop',sel:[['shop','florist']]},
- {k:'boulangerie',label:'Boulangeries / pâtisseries',tier:'l',sol:'site',sel:[['shop','bakery'],['shop','pastry']]},
- {k:'cafe',label:'Cafés',tier:'l',sol:'resto',sel:[['amenity','cafe']]}
+ {k:'dentiste',label:'Dentistes',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','dentist'],['healthcare','dentist']]},
+ {k:'medecin',label:'Médecins',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','doctors'],['healthcare','doctor']]},
+ {k:'clinique',label:'Cliniques',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','clinic'],['healthcare','clinic']]},
+ {k:'kine',label:'Kinés / ostéos / paramédical',tier:'h',sol:'booking',demo:'booking',sel:[['healthcare','physiotherapist'],['healthcare','osteopath'],['healthcare','psychotherapist'],['healthcare','speech_therapist']]},
+ {k:'veto',label:'Vétérinaires',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','veterinary']]},
+ {k:'immo',label:'Agences immobilières',tier:'h',sol:'immo',demo:'vitrine',sel:[['office','estate_agent'],['shop','estate_agent']]},
+ {k:'avocat',label:'Avocats / notaires',tier:'h',sol:'booking',demo:'vitrine',sel:[['office','lawyer'],['office','notary']]},
+ {k:'comptable',label:'Comptables',tier:'h',sol:'site',demo:'vitrine',sel:[['office','accountant'],['office','tax_advisor']]},
+ {k:'conseil',label:'Consultants',tier:'h',sol:'site',demo:'vitrine',sel:[['office','consulting']]},
+ {k:'architecte',label:'Architectes / décorateurs',tier:'h',sol:'site',demo:'vitrine',sel:[['office','architect'],['shop','interior_decoration']]},
+ {k:'autoecole',label:'Auto-écoles',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','driving_school']]},
+ {k:'location',label:'Location de voitures',tier:'h',sol:'booking',demo:'booking',sel:[['amenity','car_rental']]},
+ {k:'sport',label:'Salles de sport / yoga / coachs',tier:'h',sol:'booking',demo:'booking',sel:[['leisure','fitness_centre'],['leisure','sports_centre']]},
+ {k:'formation',label:'Centres de formation',tier:'h',sol:'booking',demo:'inscription',sel:[['amenity','language_school'],['amenity','training'],['amenity','music_school']]},
+ {k:'ecole',label:'Écoles privées / soutien scolaire',tier:'h',sol:'site',demo:'inscription',sel:[['amenity','school'],['amenity','prep_school']]},
+ {k:'beaute',label:'Instituts de beauté / spa / hammam',tier:'h',sol:'booking',demo:'booking',sel:[['shop','beauty'],['shop','massage'],['leisure','spa'],['amenity','public_bath']]},
+ {k:'hotel',label:'Hôtels / riads / maisons d\'hôtes',tier:'h',sol:'hotel',demo:'booking',sel:[['tourism','hotel'],['tourism','guest_house']]},
+ {k:'garage',label:'Garages / carrosseries / lavage',tier:'h',sol:'site',demo:'vitrine',sel:[['shop','car_repair'],['shop','car'],['amenity','car_wash']]},
+ {k:'evenement',label:'Événementiel / traiteurs',tier:'h',sol:'site',demo:'vitrine',sel:[['craft','caterer'],['office','event_management'],['amenity','events_venue']]},
+ {k:'recyclage',label:'Recyclage de déchets',tier:'h',sol:'site',demo:'vitrine',sel:[['industrial','recycling'],['amenity','recycling'],['craft','recycling']]},
+ {k:'opticien',label:'Opticiens',tier:'m',sol:'booking',demo:'booking',sel:[['shop','optician']]},
+ {k:'restaurant',label:'Restaurants',tier:'m',sol:'resto',demo:'booking',sel:[['amenity','restaurant']]},
+ {k:'coiffeur',label:'Coiffeurs / barbiers',tier:'m',sol:'booking',demo:'booking',sel:[['shop','hairdresser']]},
+ {k:'artisan',label:'Artisans (plombier, électricien, menuisier, peintre)',tier:'m',sol:'site',demo:'vitrine',sel:[['craft','plumber'],['craft','electrician'],['craft','carpenter'],['craft','painter']]},
+ {k:'nettoyage',label:'Entreprises de nettoyage',tier:'m',sol:'site',demo:'vitrine',sel:[['craft','cleaning']]},
+ {k:'photo',label:'Photographes / vidéastes',tier:'m',sol:'site',demo:'vitrine',sel:[['craft','photographer'],['shop','photo']]},
+ {k:'boutique',label:'Boutiques de mode / caftans',tier:'m',sol:'shop',demo:'commande',sel:[['shop','clothes'],['shop','shoes'],['shop','tailor'],['craft','tailor']]},
+ {k:'bijou',label:'Bijouteries',tier:'m',sol:'shop',demo:'commande',sel:[['shop','jewelry']]},
+ {k:'cosmetique',label:'Cosmétiques / produits naturels',tier:'m',sol:'shop',demo:'commande',sel:[['shop','cosmetics'],['shop','herbalist'],['shop','perfumery']]},
+ {k:'meuble',label:'Meubles',tier:'m',sol:'shop',demo:'vitrine',sel:[['shop','furniture']]},
+ {k:'creche',label:'Crèches',tier:'m',sol:'site',demo:'inscription',sel:[['amenity','kindergarten'],['amenity','childcare']]},
+ {k:'voyage',label:'Agences de voyage / guides',tier:'m',sol:'site',demo:'inscription',sel:[['shop','travel_agency'],['office','travel_agent'],['office','guide']]},
+ {k:'boulangerie',label:'Boulangeries / pâtisseries',tier:'l',sol:'site',demo:'commande',sel:[['shop','bakery'],['shop','pastry'],['shop','confectionery']]},
+ {k:'artisanat',label:'Artisanat',tier:'l',sol:'shop',demo:'commande',sel:[['shop','craft'],['shop','art'],['craft','handicraft']]},
+ {k:'cafe',label:'Cafés / salons de thé',tier:'l',sol:'resto',demo:'booking',sel:[['amenity','cafe']]}
 ];
 const SEC=k=>SECTORS.find(s=>s.k===k);
 const TIER={h:35,m:22,l:12};
@@ -230,7 +242,8 @@ const T={
   pitch:'Nous pourrions vous créer {s}, pour que vos futurs clients vous trouvent sur Google et vous contactent directement.',
   q:'Je peux vous envoyer une courte vidéo d\'une minute pour vous montrer à quoi ça pourrait ressembler ?',
   stop:'Répondez STOP pour ne plus être contacté.',
-  fu:'Bonjour, je me permets de revenir vers vous au sujet de mon message pour {n}. Souhaitez-vous recevoir la vidéo d\'une minute ?'},
+  fu:'Bonjour, je me permets de revenir vers vous au sujet de mon message pour {n}. Souhaitez-vous recevoir la vidéo d\'une minute ?',
+  link:'Voici la maquette du site de {n} : {u}\nElle peut être en ligne à votre nom en 48 h. Nos packs démarrent à {x}.'},
  en:{hi:'Hello,',
   obs:{none:'I came across {n} on the map in {v}, but couldn\'t find a website for your business.',
    social:'I noticed {n} is only on {h}, without a website of its own.',
@@ -243,7 +256,8 @@ const T={
   pitch:'We could build you {s}, so new customers find you on Google and reach you directly.',
   q:'Would you like me to send a 1-minute video showing what it could look like?',
   stop:'Reply STOP to opt out.',
-  fu:'Hello, just following up on my message about {n}. Would you like me to send the 1-minute video?'},
+  fu:'Hello, just following up on my message about {n}. Would you like me to send the 1-minute video?',
+  link:'Here is the mockup of {n}\'s website: {u}\nIt can be live under your name within 48 hours. Our packages start at {x}.'},
  ar:{hi:'السلام عليكم،',
   obs:{none:'رأيت {n} على الخريطة في {v}، لكنني لم أجد لكم موقعًا إلكترونيًا.',
    social:'لاحظت أن {n} يعتمد فقط على {h} دون موقع إلكتروني خاص.',
@@ -256,18 +270,20 @@ const T={
   pitch:'يمكننا أن ننشئ لكم {s}، حتى يجدكم عملاؤكم على Google ويتواصلوا معكم مباشرة.',
   q:'هل تودّون أن أرسل لكم فيديو قصيرًا مدته دقيقة واحدة لتروا كيف سيبدو؟',
   stop:'أرسلوا STOP إذا لم ترغبوا في تلقي رسائل أخرى.',
-  fu:'السلام عليكم، أعود إليكم بخصوص رسالتي السابقة عن {n}. هل تودّون أن أرسل لكم الفيديو القصير؟'}
+  fu:'السلام عليكم، أعود إليكم بخصوص رسالتي السابقة عن {n}. هل تودّون أن أرسل لكم الفيديو القصير؟',
+  link:'هذا نموذج موقع {n}: {u}\nيمكن أن يكون جاهزًا باسمكم خلال 48 ساعة. باقاتنا تبدأ من {x}.'}
 };
 
 /* ---------- État ---------- */
-const DEF={goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:180,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
+const DEF={geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
+ goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:180,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
  sig:{fr:'Omniweb – Agence digitale',en:'Omniweb – Digital agency',ar:'Omniweb – وكالة رقمية'},
  last:{country:'FR',city:'',area:'',sector:'dentiste'},filters:{qual:true,phone:false,target:true,chain:true,tracked:true}};
 function load(){
  let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  const s=d.settings||{};
- return {prospects:d.prospects||{},excl:d.excl||{},events:d.events||[],
-  settings:{...DEF,...s,w:{...DEF.w,...(s.w||{})},sig:{...DEF.sig,...(s.sig||{})},last:{...DEF.last,...(s.last||{})},filters:{...DEF.filters,...(s.filters||{})}}};
+ return {prospects:d.prospects||{},excl:d.excl||{},events:d.events||[],trash:d.trash||[],
+  settings:{...DEF,...s,price:{...DEF.price,...(s.price||{})},w:{...DEF.w,...(s.w||{})},sig:{...DEF.sig,...(s.sig||{})},last:{...DEF.last,...(s.last||{})},filters:{...DEF.filters,...(s.filters||{})}}};
 }
 let S=load();
 let R={list:[],ctx:null,page:1,loading:false,error:''};
@@ -502,6 +518,7 @@ function message(p,lang,kind){
  const city=String(p.city||'').split(lang==='ar'?/[ⴰ-⵿]/:/[ⴰ-⵿؀-ۿ]/)[0].trim()||p.city||'';
  const fill=s=>s.replace('{n}',p.name||'').replace('{v}',city.replace(/(^|[\s-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase())).replace('{h}',sk.host||'').replace('{p}',p.psi?.perf??'');
  if(kind==='fu')return fill(t.fu)+'\n\n'+S.settings.sig[lang]+'\n'+t.stop;
+ if(kind==='link')return fill(t.link).replace('{u}',p.demo?.url||'').replace('{x}',priceTxt(p,lang))+'\n\n'+S.settings.sig[lang];
  let o=sk.kind;
  if(p.psi?.down)o='down';else if(sk.kind==='pro'||sk.kind==='http'&&p.psi){o=p.psi&&p.psi.perf<60?'slow':p.psi&&!p.psi.https?'http':'ok'}
  const sol=t.sol[SEC(p.sector)?.sol||'site'];
@@ -530,7 +547,7 @@ function track(p){
 function setStatus(p,st,txt){
  p.status=st;p.updatedAt=now();hist(p,txt||('Statut : '+STL[st][1]));
  if(st==='traite'){log('done',p)}
- if(st==='refuse'){exclude(p,'Refusé');log('refuse',p)}
+ if(st==='refuse'){exclude(p,'Refusé');log('refuse',p);queueDemoDel(p);cleanTrash()}
  save();
 }
 function dueRelance(p){
@@ -543,10 +560,263 @@ function purge(){
  let n=0;
  for(const p of Object.values(S.prospects)){
   const d=purgeIn(p);
-  if(d!==null&&d<=0){exclude(p,'Sans réponse 6 mois');delete S.prospects[p.id];n++}
+  if(d!==null&&d<=0){exclude(p,'Sans réponse 6 mois');queueDemoDel(p);delete S.prospects[p.id];n++}
  }
  S.events=S.events.filter(e=>now()-e.at<400*DAY);
  if(n){S.events.push({t:'purge',at:now(),n});save();toast(n+' prospect(s) sans réponse depuis 6 mois supprimé(s)')}
+}
+
+/* ---------- Démos de site (Gemini + GitHub + vidéo) ---------- */
+// Prix de départ dans la devise du prospect
+const CUR={FR:'EUR',BE:'EUR',MA:'MAD',US:'USD'};
+const LOC={fr:'fr-FR',en:'en-US',ar:'fr-FR'};
+function priceTxt(p,lang){
+ const c=CUR[p.country]||'USD',v=+S.settings.price[c]||0;
+ try{return new Intl.NumberFormat(LOC[lang||langFor(p)],{style:'currency',currency:c,maximumFractionDigits:0}).format(v)}catch(e){return v+' '+c}
+}
+const FMT={booking:'Page de réservation',vitrine:'Site vitrine',commande:'Landing page avec commande',inscription:'Landing page avec inscription'};
+const fmtOf=p=>SEC(p.sector)?.demo||'vitrine';
+const VID={fr:{h:'Votre site, prêt en 48 h',p:'Packs à partir de {x}'},en:{h:'Your website, ready in 48 hours',p:'Packages from {x}'},ar:{h:'موقعكم جاهز خلال 48 ساعة',p:'باقات ابتداءً من {x}'}};
+
+async function gemini(prompt){
+ const s=S.settings;if(!s.geminiKey)throw new Error('Ajoutez votre clé Gemini dans Réglages.');
+ let r;
+ try{r=await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.geminiModel||DEF.geminiModel)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':s.geminiKey},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})},90000)}
+ catch(e){throw new Error('Gemini ne répond pas : vérifiez votre connexion.')}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){
+  if(r.status===429)throw new Error('Quota gratuit Gemini atteint : réessayez dans une minute.');
+  if(r.status===404)throw new Error('Modèle Gemini introuvable : changez son nom dans Réglages.');
+  if(r.status===400||r.status===403)throw new Error('Clé Gemini refusée : vérifiez-la dans Réglages.');
+  throw new Error('Gemini : '+String(j.error?.message||r.status).slice(0,140));
+ }
+ const txt=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('').replace(/^\s*```(?:json)?|```\s*$/g,'');
+ try{return JSON.parse(txt)}catch(e){throw new Error('Réponse Gemini illisible : réessayez.')}
+}
+function demoPrompt(p,lang){
+ const f=fmtOf(p),L={fr:'français',en:'anglais',ar:'arabe standard moderne'}[lang];
+ const what={booking:'une page de réservation en ligne',vitrine:'un site vitrine avec demande de devis',commande:'une landing page avec commande',inscription:'une landing page avec inscription'}[f];
+ const list={booking:'prestations ou services réservables',vitrine:'services',commande:'produits ou gammes (sans prix)',inscription:'formules, programmes ou offres'}[f];
+ return`Tu rédiges les textes de ${what} pour une petite entreprise. Langue de tous les textes : ${L}.
+Entreprise : ${p.name}
+Activité : ${SEC(p.sector)?.label||''}
+Ville : ${p.city||''} (${C[p.country]?.n||''})
+Adresse : ${p.address||'—'}
+Horaires : ${p.hours||'—'}
+Infos fournies : ${(p.demoInfo||'—').slice(0,3000)}
+
+Règles : n'invente ni prix, ni chiffres, ni avis clients, ni diplômes, ni nombre d'années d'expérience, ni récompenses. Utilise les infos fournies quand elles existent, sinon reste crédible et général pour ce métier dans cette ville. Ton chaleureux, phrases courtes, aucun emoji.
+Réponds uniquement en JSON :
+{"category":"type d'activité au singulier, 3 mots max","tagline":"accroche, 8 mots max","intro":"1 à 2 phrases","about":"3 à 4 phrases","services":[{"name":"","desc":"15 mots max"}] (4 à 6 ${list}),"highlights":["3 atouts courts"],"cta":"texte du bouton principal, 3 mots max","formTitle":"titre du formulaire","formNote":"1 phrase sous le titre","palette":"warm|fresh|elegant|bold|calm selon le métier"}`;
+}
+const DL={
+ fr:{banner:'Maquette de démonstration réalisée par',call:'Appeler',about:'À propos',services:'Nos services',products:'Nos produits',programs:'Nos formules',gallery:'En images',contact:'Nous trouver',address:'Adresse',hours:'Horaires',phone:'Téléphone',map:'Voir sur la carte',name:'Votre nom',tel:'Votre téléphone',date:'Date',time:'Heure',people:'Personnes',service:'Prestation',product:'Produit',qty:'Quantité',program:'Formule',msg:'Votre message',send:'Envoyer',order:'Commander',thanks:'Merci ! Ceci est une démonstration : aucune demande n\'a été envoyée.'},
+ en:{banner:'Demo mockup made by',call:'Call',about:'About us',services:'Our services',products:'Our products',programs:'Our programs',gallery:'Gallery',contact:'Find us',address:'Address',hours:'Opening hours',phone:'Phone',map:'View on map',name:'Your name',tel:'Your phone',date:'Date',time:'Time',people:'Guests',service:'Service',product:'Product',qty:'Quantity',program:'Program',msg:'Your message',send:'Send',order:'Order',thanks:'Thank you! This is a demo: no request was sent.'},
+ ar:{banner:'نموذج تجريبي من إعداد',call:'اتصل',about:'من نحن',services:'خدماتنا',products:'منتجاتنا',programs:'عروضنا',gallery:'صور',contact:'موقعنا',address:'العنوان',hours:'أوقات العمل',phone:'الهاتف',map:'عرض على الخريطة',name:'الاسم',tel:'رقم الهاتف',date:'التاريخ',time:'الساعة',people:'عدد الأشخاص',service:'الخدمة',product:'المنتج',qty:'الكمية',program:'العرض',msg:'رسالتكم',send:'إرسال',order:'اطلب',thanks:'شكرًا! هذا نموذج تجريبي: لم يتم إرسال أي طلب.'}
+};
+const PAL={warm:['#FBF6EF','#2B1D14','#C2582B','#F1E3D3'],fresh:['#F4FAF7','#12312A','#1F8A65','#DCEFE6'],elegant:['#F7F5F2','#1C1B22','#9C7A3C','#ECE6DA'],bold:['#FFFFFF','#111111','#D7263D','#F2F2F2'],calm:['#F3F6FA','#13243A','#2F6FB0','#DDE7F2']};
+// Construit la page complète (un seul fichier). imgs : adresses des photos (data: pour l'aperçu, photo-N.jpg une fois publiée)
+function buildDemo(p,c,imgs,lang){
+ const L=DL[lang]||DL.fr,[bg,ink,acc,soft]=PAL[c.palette]||PAL.warm,f=fmtOf(p),rtl=lang==='ar',e=esc;
+ const svc=(Array.isArray(c.services)?c.services:[]).slice(0,6),hl=(Array.isArray(c.highlights)?c.highlights:[]).slice(0,3);
+ const tel=p.phone?'+'+p.phone:'',wa=p.phone&&(p.wa||lineType(p.phone)==='mobile')?'https://wa.me/'+p.phone:'';
+ const hero=imgs[0],cta=e(c.cta||L.send),opts=svc.map(s=>`<option>${e(s.name)}</option>`).join('');
+ const inp=(n,l,t='text',x='')=>`<label><span>${l}</span><input name="${n}" type="${t}" ${x} required></label>`;
+ const base=inp('n',L.name)+inp('t',L.tel,'tel');
+ const fields=f==='booking'?base+`<div class="r2">${inp('d',L.date,'date')}${inp('h',L.time,'time')}</div>`+(/restaurant|cafe/.test(p.sector)?inp('p',L.people,'number','min="1" value="2"'):`<label><span>${L.service}</span><select name="s">${opts}</select></label>`)
+  :f==='commande'?base+`<div class="r2"><label><span>${L.product}</span><select name="s">${opts}</select></label>${inp('q',L.qty,'number','min="1" value="1"')}</div>`
+  :f==='inscription'?base+`<label><span>${L.program}</span><select name="s">${opts}</select></label><label><span>${L.msg}</span><textarea name="m" rows="3"></textarea></label>`
+  :base+`<label><span>${L.msg}</span><textarea name="m" rows="4" required></textarea></label>`;
+ const font=rtl?'Tajawal:wght@400;500;700':'Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600';
+ const ff=rtl?'Tajawal':'Inter',hf=rtl?'Tajawal':'Fraunces';
+ const ini=initials(p.name);
+ return`<!DOCTYPE html><html lang="${lang}" dir="${rtl?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${e(p.name)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=${font}&display=swap" rel="stylesheet">
+<style>:root{--bg:${bg};--ink:${ink};--acc:${acc};--soft:${soft}}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 ${ff},system-ui,sans-serif}
+h1,h2,h3{font-family:${hf},Georgia,serif;font-weight:600;line-height:1.08;margin:0}a{color:inherit}
+.demo{position:sticky;top:0;z-index:9;background:var(--ink);color:var(--bg);font-size:12px;text-align:center;padding:6px 10px}
+header{min-height:${hero?86:72}vh;display:flex;flex-direction:column;justify-content:flex-end;padding:96px 22px 40px;position:relative;${hero?`color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.1) 25%,rgba(0,0,0,.75)),url("${hero}") center/cover`:'background:radial-gradient(130% 90% at 85% 0%,var(--soft),var(--bg) 70%);overflow:hidden'}}
+.wm{position:absolute;right:-4%;top:12%;font:700 42vw/1 ${hf},serif;color:var(--acc);opacity:.08;pointer-events:none}
+.top{position:absolute;top:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center}
+.mono{width:46px;height:46px;border-radius:15px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700}
+.k{text-transform:uppercase;letter-spacing:.14em;font-size:12px;opacity:.85}
+header h1{font-size:clamp(42px,12vw,76px);margin:10px 0 14px}header p{max-width:32ch;font-size:18px;opacity:.92;margin:0 0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;background:var(--acc);color:#fff;text-decoration:none;border:0;font:inherit;font-weight:600;cursor:pointer}
+.btn.o{background:transparent;border:1.5px solid currentColor;color:inherit;min-height:40px;padding:0 16px;font-size:14px}
+section{padding:58px 22px;max-width:980px;margin:0 auto}
+.k2{color:var(--acc);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600;margin-bottom:10px}[dir=rtl] .k,[dir=rtl] .k2{letter-spacing:0}
+h2{font-size:clamp(30px,8vw,46px);margin-bottom:16px}section>p{font-size:17px;max-width:60ch;margin:0}
+.hl{display:grid;gap:10px;margin-top:24px}.hl div{background:var(--soft);border-radius:16px;padding:14px 18px;font-weight:500}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:#fff;border-radius:22px;padding:22px}.card h3{font-size:22px;margin-bottom:6px}.card p{margin:0;opacity:.75}.card .btn{min-height:42px;margin-top:14px;padding:0 18px;font-size:14px}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;display:block}.gal img:first-child{grid-column:1/-1;aspect-ratio:16/10}
+.form{background:var(--ink);color:var(--bg);border-radius:30px;padding:28px 20px}.form h2{color:var(--bg)}.form p{opacity:.8;margin:0}
+form{display:grid;gap:12px;margin-top:18px}label{display:grid;gap:6px;font-size:13px}
+input,select,textarea{font:inherit;width:100%;min-height:52px;border-radius:14px;border:0;padding:12px 14px;background:rgba(255,255,255,.12);color:inherit}select option{color:#000}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ok{display:none;background:var(--acc);color:#fff;padding:14px;border-radius:14px;font-weight:500}
+.info{display:grid;gap:12px}.info div{background:#fff;border-radius:20px;padding:16px 18px}.info b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--acc);margin-bottom:4px}
+footer{padding:30px 22px 100px;text-align:center;font-size:13px;opacity:.6}
+.fab{position:fixed;bottom:16px;${rtl?'left':'right'}:16px;z-index:8;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+@media(min-width:800px){.hl{grid-template-columns:repeat(3,1fr)}.info{grid-template-columns:repeat(3,1fr)}}</style></head><body>
+<div class="demo">${L.banner} ${e(S.settings.brand)}</div>
+<header>${hero?'':`<div class="wm" aria-hidden="true">${ini}</div>`}<div class="top"><span class="mono">${ini}</span>${tel?`<a class="btn o" href="tel:${e(tel)}">${L.call}</a>`:''}</div>
+<div class="k">${e(c.category||'')}${p.city?' · '+e(p.city):''}</div><h1>${e(p.name)}</h1><p>${e(c.tagline||'')}</p><div><a class="btn" href="#form">${cta}</a></div></header>
+<section><div class="k2">${L.about}</div><h2>${e(c.intro||'')}</h2><p>${e(c.about||'')}</p>${hl.length?`<div class="hl">${hl.map(x=>`<div>${e(x)}</div>`).join('')}</div>`:''}</section>
+${svc.length?`<section><div class="k2">${f==='commande'?L.products:f==='inscription'?L.programs:L.services}</div><div class="cards">${svc.map(s=>`<div class="card"><h3>${e(s.name)}</h3><p>${e(s.desc)}</p>${f==='commande'?`<a class="btn" href="#form">${L.order}</a>`:''}</div>`).join('')}</div></section>`:''}
+${imgs.length>1?`<section><div class="k2">${L.gallery}</div><div class="gal">${imgs.slice(1).map(u=>`<img src="${e(u)}" alt="" loading="lazy">`).join('')}</div></section>`:''}
+<section id="form"><div class="form"><h2>${e(c.formTitle||c.cta||'')}</h2><p>${e(c.formNote||'')}</p><form>${fields}<button class="btn">${L.send}</button><div class="ok">${L.thanks}</div></form></div></section>
+<section><div class="k2">${L.contact}</div><div class="info">${p.address||p.city?`<div><b>${L.address}</b>${e(p.address||p.city)}<br><a href="${e(p.mapsUrl||'#')}" target="_blank" rel="noopener">${L.map}</a></div>`:''}${p.hours?`<div><b>${L.hours}</b>${e(p.hours)}</div>`:''}${tel?`<div><b>${L.phone}</b><a href="tel:${e(tel)}">${e(tel)}</a>${wa?` · <a href="${e(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:''}</div></section>
+<footer>© ${new Date().getFullYear()} ${e(p.name)}</footer>
+<a class="btn fab" href="#form">${cta}</a>
+<script>document.querySelector('form').addEventListener('submit',function(e){e.preventDefault();this.querySelector('.ok').style.display='block'})<\/script>
+</body></html>`;
+}
+
+// --- GitHub (le jeton reste sur cet appareil) ---
+async function gh(path,opt={}){
+ const t=S.settings.ghToken;if(!t)throw new Error('Ajoutez votre jeton GitHub dans Réglages.');
+ let r;
+ try{r=await fetchT('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}},90000)}
+ catch(e){throw new Error('GitHub ne répond pas : vérifiez votre connexion.')}
+ if(r.status===401)throw new Error('Jeton GitHub refusé : vérifiez-le dans Réglages.');
+ return r;
+}
+async function ghJson(path,opt){const r=await gh(path,opt);const j=r.status===204?{}:await r.json().catch(()=>({}));if(!r.ok){const e=new Error('GitHub : '+(j.message||r.status));e.status=r.status;throw e}return j}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s)};
+const b64s=str=>b64(new TextEncoder().encode(str));
+const repoP=(repo,path)=>`/repos/${S.settings.ghUser}/${repo}/contents/${path}`;
+async function ghSha(repo,path,ref){const r=await gh(repoP(repo,path)+(ref?'?ref='+ref:''));if(!r.ok)return null;return (await r.json()).sha||null}
+async function ghPut(repo,path,content,msg){const sha=await ghSha(repo,path);return ghJson(repoP(repo,path),{method:'PUT',body:JSON.stringify({message:msg,content,...(sha?{sha}:{})})})}
+async function ghDel(repo,path,ref){const sha=await ghSha(repo,path,ref);if(!sha)return;await ghJson(repoP(repo,path),{method:'DELETE',body:JSON.stringify({message:'Suppression '+path,sha,...(ref?{branch:ref}:{})})})}
+async function ghList(repo,dir){const r=await gh(repoP(repo,dir));if(!r.ok)return[];const j=await r.json();return Array.isArray(j)?j.filter(x=>x.type==='file'):[]}
+async function ghRaw(repo,path,ref){const r=await gh(repoP(repo,path)+(ref?'?ref='+ref:''),{headers:{Accept:'application/vnd.github.raw'}});if(!r.ok){const e=new Error('Fichier introuvable sur GitHub');e.status=r.status;throw e}return new Uint8Array(await r.arrayBuffer())}
+const ghReady=()=>S.settings.ghToken&&S.settings.ghUser&&S.settings.ghReady;
+const siteUrl=slug=>(S.settings.siteBase?S.settings.siteBase.replace(/\/+$/,''):`https://${S.settings.ghUser.toLowerCase()}.github.io/${S.settings.ghSites}`)+'/'+slug+'/';
+
+// Crée les deux dépôts (privé pour les démos, public pour les sites publiés), installe l'outil vidéo et active GitHub Pages
+async function ghSetup(){
+ const s=S.settings,me=await ghJson('/user');s.ghUser=me.login;save();
+ for(const [name,priv] of [[s.ghDemos,true],[s.ghSites,false]]){
+  const r=await gh(`/repos/${me.login}/${name}`);
+  if(r.status===404)await ghJson('/user/repos',{method:'POST',body:JSON.stringify({name,private:priv,auto_init:true,description:priv?'Démos Smart Prospect (privé)':'Maquettes publiées par '+s.brand})});
+  else if(r.ok){const j=await r.json();if(priv&&!j.private)throw new Error(`Le dépôt « ${name} » est public : choisissez un autre nom pour les démos.`);if(!priv&&j.private)throw new Error(`Le dépôt « ${name} » est privé : GitHub Pages exige un dépôt public.`)}
+  else throw new Error('GitHub : dépôt '+name+' inaccessible ('+r.status+')');
+ }
+ await wait(1500);
+ const kit=await Promise.all(['video.yml','record.mjs'].map(f=>fetch(f,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Fichier '+f+' absent du site de l\'app : téléversez-le dans le dépôt de l\'app.');return r.text()})));
+ await ghPut(s.ghDemos,'.github/workflows/video.yml',b64s(kit[0]),'Outil vidéo');
+ await ghPut(s.ghDemos,'tools/record.mjs',b64s(kit[1]),'Outil vidéo');
+ const pg=await gh(`/repos/${me.login}/${s.ghSites}/pages`,{method:'POST',body:JSON.stringify({source:{branch:'main',path:'/'}})});
+ if(!pg.ok&&pg.status!==409){const j=await pg.json().catch(()=>({}));throw new Error('GitHub Pages : '+(j.message||pg.status))}
+ s.ghReady=now();save();
+}
+
+// Photos : réduites à 1400 px en JPEG avant envoi
+async function shrink(file){
+ const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.8);
+}
+const slugOf=p=>{const a=x=>norm(x).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return [a(p.name).slice(0,40)||'demo',a(p.city).slice(0,20),Math.random().toString(36).slice(2,6)].filter(Boolean).join('-')};
+
+const busy=t=>{if(M){M.busy=t;renderSheet()}};
+async function createDemo(p){
+ p=track(p);
+ const m=M,lang=m.lang,showPrice=m.showPrice,photos=m.photos.slice(0,6),c=await gemini(demoPrompt(p,lang));
+ if(!c||typeof c!=='object')throw new Error('Réponse Gemini vide : réessayez.');
+ const slug=p.demo?.slug||slugOf(p);
+ p.demo={slug,lang,format:fmtOf(p),content:c,photos:photos.length,at:now(),showPrice,state:'local',url:p.demo?.url||''};
+ hist(p,'Démo générée ('+FMT[p.demo.format]+')');save();
+ m.preview=photos;
+ if(!ghReady()){toast('Démo prête en aperçu. Préparez GitHub dans Réglages pour la vidéo.');return}
+ busy('Envoi de la démo sur GitHub…');
+ const dir='demos/'+slug+'/';
+ for(const [i,u] of photos.entries())await ghPut(S.settings.ghDemos,dir+`photo-${i+1}.jpg`,u.split(',')[1],'Photo '+slug);
+ await ghPut(S.settings.ghDemos,dir+'index.html',b64s(buildDemo(p,c,photos.map((_,i)=>`photo-${i+1}.jpg`),lang)),'Démo '+slug);
+ const v=VID[lang]||VID.fr;
+ await ghPut(S.settings.ghDemos,dir+'video.json',b64s(JSON.stringify({gen:p.demo.at,lang,brand:S.settings.brand,headline:v.h,price:showPrice?v.p.replace('{x}',priceTxt(p,lang)):'',wa:fmtPhone(myWa()),name:p.name})),'Réglages vidéo '+slug);
+ await startVideo(p);
+}
+async function startVideo(p){
+ busy('Lancement du tournage…');
+ await ghJson(`/repos/${S.settings.ghUser}/${S.settings.ghDemos}/actions/workflows/video.yml/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{slug:p.demo.slug}})});
+ p.demo.state='filming';p.demo.runAt=now();p.demo.runUrl='';hist(p,'Tournage de la vidéo lancé');save();
+}
+// Suit les tournages en cours (toutes les 20 s quand l'app est ouverte)
+let ticking=false;
+async function tickRuns(){
+ const P=Object.values(S.prospects).filter(p=>p.demo?.state==='filming');
+ if(ticking||!P.length||!ghReady())return;ticking=true;
+ try{
+  const j=await ghJson(`/repos/${S.settings.ghUser}/${S.settings.ghDemos}/actions/workflows/video.yml/runs?event=workflow_dispatch&per_page=20`);
+  for(const p of P){
+   const run=(j.workflow_runs||[]).find(r=>(r.display_title||'').endsWith(p.demo.slug)&&Date.parse(r.created_at)>=p.demo.runAt-120000);
+   if(run){p.demo.runUrl=run.html_url;
+    if(run.status==='completed'){
+     if(run.conclusion==='success'){p.demo.state='video';p.demo.videoAt=now();hist(p,'Vidéo prête');toast('Vidéo prête : '+p.name)}
+     else{p.demo.state='failed';hist(p,'Échec du tournage');toast('Échec du tournage : '+p.name,true)}
+    }}
+   else if(now()-p.demo.runAt>15*60e3){p.demo.state='failed';hist(p,'Tournage introuvable')}
+  }
+  save();if(M&&P.some(p=>p.id===M.id))renderSheet();
+ }catch(e){}finally{ticking=false}
+}
+async function demoPhotos(p){
+ if(M.preview?.length)return M.preview;
+ if(!p.demo?.photos||!ghReady())return[];
+ const out=[];for(let i=1;i<=p.demo.photos;i++){try{out.push('data:image/jpeg;base64,'+b64(await ghRaw(S.settings.ghDemos,`demos/${p.demo.slug}/photo-${i}.jpg`)))}catch(e){}}
+ return M.preview=out;
+}
+async function publishDemo(p){
+ const s=S.settings,dir='demos/'+p.demo.slug;
+ const files=(await ghList(s.ghDemos,dir)).filter(f=>f.name!=='video.json');
+ if(!files.length)throw new Error('Démo introuvable sur GitHub : recréez-la.');
+ for(const f of files)await ghPut(s.ghSites,p.demo.slug+'/'+f.name,b64(await ghRaw(s.ghDemos,dir+'/'+f.name)),'Publication '+p.demo.slug);
+ p.demo.url=siteUrl(p.demo.slug);p.demo.pubAt=now();hist(p,'Site publié : '+p.demo.url);save();
+}
+async function unpublishDemo(p){for(const f of await ghList(S.settings.ghSites,p.demo.slug))await ghDel(S.settings.ghSites,f.path);p.demo.url='';hist(p,'Site retiré de GitHub Pages');save()}
+// Suppression des démos des prospects supprimés (purge, refus, STOP) : faite dès que GitHub répond
+function queueDemoDel(p){if(p.demo?.slug){(S.trash=S.trash||[]).push({slug:p.demo.slug,at:now()});p.demo=null}}
+let cleaning=false;
+async function cleanTrash(){
+ if(cleaning||!S.trash?.length||!ghReady())return;cleaning=true;
+ const s=S.settings;
+ try{
+  for(const t of [...S.trash]){
+   for(const f of await ghList(s.ghDemos,'demos/'+t.slug))await ghDel(s.ghDemos,f.path);
+   for(const f of await ghList(s.ghSites,t.slug))await ghDel(s.ghSites,f.path);
+   await ghDel(s.ghDemos,'videos/'+t.slug+'.mp4','videos').catch(()=>{});
+   S.trash=S.trash.filter(x=>x!==t);save();
+  }
+ }catch(e){}finally{cleaning=false}
+}
+async function videoFile(p){
+ const u8=await ghRaw(S.settings.ghDemos,`videos/${p.demo.slug}.mp4`,'videos');
+ return new File([u8],(p.demo.slug)+'.mp4',{type:'video/mp4'});
+}
+function demoCard(p){
+ const d=p.demo,busy=!!M.busy,fm=FMT[fmtOf(p)];
+ const st=!d?'Pas encore de démo':d.state==='filming'?'Vidéo en tournage (2 à 4 min)…':d.state==='video'?'Vidéo prête':d.state==='failed'?'Échec du tournage':'Aperçu seulement (GitHub non préparé)';
+ const dis=busy?'disabled':'';
+ return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Démo site</h2><span class="tag ${d?.state==='video'?'acc':''}">${esc(st)}</span></div>
+  <p class="mut sm" style="margin:4px 0 12px">${esc(fm)} · textes rédigés par Gemini en ${({fr:'français',en:'anglais',ar:'arabe'})[M.lang]} · bandeau « Maquette ${esc(S.settings.brand)} » et page invisible sur Google.</p>
+  <div class="form">
+   <label class="f full">Infos copiées depuis Google Maps (facultatif)<textarea class="in" id="dInfo" style="min-height:90px" placeholder="Services, spécialités, horaires, ambiance…">${esc(p.demoInfo||'')}</textarea></label>
+   <label class="f full">Photos (facultatif, 6 au maximum, la première sert de grande image)<input type="file" id="dPhotos" accept="image/*" multiple class="in" style="padding:10px"></label>
+  </div>
+  ${M.photos.length?`<p class="sm" style="margin-top:8px">${M.photos.length} photo${M.photos.length>1?'s':''} prête${M.photos.length>1?'s':''} <button class="btn ghost sm" data-a="dphclear">Retirer</button></p>`:''}
+  <label class="chk"><input type="checkbox" id="dPrice" ${M.showPrice?'checked':''}>Afficher « ${esc((VID[M.lang]||VID.fr).p.replace('{x}',priceTxt(p,M.lang)))} » à la fin de la vidéo</label>
+  <div class="btns"><button class="btn pri" data-a="demo" ${dis}>${ic('spark',18)}${d?'Recréer la démo':'Créer la démo'}</button>${d?`<button class="btn" data-a="dprev" ${dis}>Aperçu</button>`:''}${d&&d.state==='failed'&&ghReady()?`<button class="btn" data-a="drefilm" ${dis}>Relancer le tournage</button>`:''}${d?.runUrl&&d.state==='failed'?`<a class="btn ghost sm" href="${esc(d.runUrl)}" target="_blank" rel="noopener">Voir l'erreur</a>`:''}</div>
+  ${busy?`<p class="sm" style="margin-top:10px">${esc(M.busy)}</p>`:''}
+  ${d?.state==='video'?`<hr><h3 style="margin-bottom:8px">Vidéo</h3><div class="btns">${M.vfile?`<button class="btn pri" data-a="vshare">${ic('wa',18)}Partager sur WhatsApp</button><button class="btn" data-a="vsave">Télécharger</button>`:`<button class="btn pri" data-a="vload" ${dis}>Préparer la vidéo</button>`}</div><p class="mut sm" style="margin-top:6px">Envoyez-la seulement si le prospect a répondu « oui » au premier message.</p>`:''}
+  ${d&&d.state!=='local'&&ghReady()?`<hr><h3 style="margin-bottom:8px">Site en ligne</h3>${d.url?`<p class="sm" style="word-break:break-all"><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></p><div class="btns" style="margin-top:8px"><button class="btn" data-a="dlinkmsg">Message avec le lien</button><button class="btn ghost sm" data-a="dlinkcopy">${ic('copy',16)}Copier</button><button class="btn ghost sm" data-a="dunpub" style="color:var(--bad)" ${dis}>Retirer</button></div><p class="mut sm" style="margin-top:6px">Le lien fonctionne 1 à 2 minutes après la publication.</p>`:`<div class="btns"><button class="btn" data-a="dpub" ${dis}>${ic('globe',18)}Publier le site</button></div><p class="mut sm" style="margin-top:6px">À faire quand le prospect s'intéresse : le dépôt des sites est public.</p>`}`:''}
+ </div>`;
+}
+function showPreview(html){
+ let o=$('#pv');
+ if(!o){o=document.createElement('div');o.id='pv';o.style.cssText='position:fixed;inset:0;z-index:90;background:#102A43;display:flex;flex-direction:column;align-items:center;padding:12px';document.body.append(o)}
+ o.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;width:min(430px,100%);color:#fff;padding:0 4px 10px"><b style="font-weight:500">Aperçu de la démo</b><button class="btn sq" data-a="pvclose" aria-label="Fermer" style="color:var(--ink)">${ic('x')}</button></div><iframe style="flex:1;width:min(430px,100%);border:0;border-radius:20px;background:#fff" sandbox="allow-scripts allow-popups"></iframe>`;
+ o.querySelector('iframe').srcdoc=html;
 }
 
 /* ---------- Vues ---------- */
@@ -676,6 +946,20 @@ function vSettings(){
   <label class="f full">Signature AR<input class="in" dir="rtl" data-s="sig.ar" value="${esc(s.sig.ar)}"></label>
  </div><p class="mut sm" style="margin-top:8px">France et Belgique : français. États-Unis : anglais. Chaque message reste modifiable avant l'envoi.</p></div>
  <div class="card"><h2 style="margin-bottom:12px">Analyse des sites</h2><label class="f">Clé PageSpeed Insights (gratuite, facultative)<input class="in" data-s="psiKey" value="${esc(s.psiKey)}" placeholder="Sans clé, le quota partagé s'épuise vite" autocomplete="off"></label><p class="mut sm" style="margin-top:8px">Clé gratuite et sans carte bancaire : Google Cloud Console → API PageSpeed Insights → Identifiants.</p></div>
+ <div class="card"><h2 style="margin-bottom:12px">Démos et vidéos</h2><div class="form">
+  <label class="f">Clé Gemini (gratuite)<input class="in" type="password" data-s="geminiKey" value="${esc(s.geminiKey)}" autocomplete="off" placeholder="AIza…"></label>
+  <label class="f">Modèle Gemini<input class="in" data-s="geminiModel" value="${esc(s.geminiModel)}" autocomplete="off"></label>
+  <label class="f">Jeton GitHub (classique : repo + workflow)<input class="in" type="password" data-s="ghToken" value="${esc(s.ghToken)}" autocomplete="off" placeholder="ghp_…"></label>
+  <label class="f">Signature des maquettes<input class="in" data-s="brand" value="${esc(s.brand)}"></label>
+  <label class="f">Dépôt privé des démos<input class="in" data-s="ghDemos" value="${esc(s.ghDemos)}"></label>
+  <label class="f">Dépôt public des sites publiés<input class="in" data-s="ghSites" value="${esc(s.ghSites)}"></label>
+  <label class="f full">Adresse des sites publiés (facultatif, domaine perso)<input class="in" data-s="siteBase" value="${esc(s.siteBase)}" placeholder="Ex. https://demo.omniweb.ma : sinon l'adresse github.io"></label>
+  ${num('price.MAD','Prix de départ (MAD)',s.price.MAD,0,1e6)}${num('price.EUR','Prix de départ (EUR)',s.price.EUR,0,1e6)}${num('price.USD','Prix de départ (USD)',s.price.USD,0,1e6)}
+  <label class="f">Prix à la fin des vidéos<select class="in" data-s="showPrice"><option value="1" ${s.showPrice?'selected':''}>Affiché par défaut</option><option value="" ${s.showPrice?'':'selected'}>Masqué par défaut</option></select></label>
+ </div>
+ <div class="btns" style="margin-top:12px"><button class="btn pri" data-a="ghsetup">${s.ghReady?'Vérifier GitHub':'Préparer GitHub'}</button><span class="tag ${s.ghReady?'acc':''}">${s.ghReady?'Prêt · compte '+esc(s.ghUser):'GitHub pas encore préparé'}</span></div>
+ <p class="mut sm" style="margin-top:10px">Clé Gemini : aistudio.google.com › Get API key. Jeton GitHub : github.com › Settings › Developer settings › Personal access tokens › Tokens (classic), cochez « repo » et « workflow ». « Préparer GitHub » crée les deux dépôts, installe l'outil qui filme les vidéos et active GitHub Pages. Les clés restent sur cet appareil et ne sont jamais incluses dans l'export.</p>
+ ${S.trash?.length?`<p class="mut sm">${S.trash.length} démo(s) de prospects supprimés en attente d'effacement sur GitHub.</p>`:''}</div>
  <div class="card"><h2>Données</h2><p class="mut sm" style="margin:4px 0 12px">Sauvegardez régulièrement : vider le navigateur efface tout. L'export sert aussi à passer de l'ordinateur au téléphone.</p>
   <div class="btns"><button class="btn" data-a="export">Exporter (JSON)</button><button class="btn" data-a="import">Importer</button><button class="btn ghost" data-a="reset" style="color:var(--bad)">Tout effacer</button></div></div>
  <div class="card"><h2>Liste d'exclusion (${ex.length})</h2><p class="mut sm" style="margin:4px 0 6px">Refus, STOP et sans réponse après 6 mois. Seule une empreinte SHA-256 est gardée : ces entreprises ne réapparaissent plus dans les recherches.</p>
@@ -684,11 +968,12 @@ function vSettings(){
 }
 
 /* ---------- Fiche prospect ---------- */
-function openP(id){const p=getP(id);if(!p)return;M={id,lang:langFor(p),text:null,ok:false};
+function openP(id){const p=getP(id);if(!p)return;M={id,lang:langFor(p),text:null,ok:false,photos:[],preview:null,vfile:null,busy:'',showPrice:p.demo?.showPrice??S.settings.showPrice};
  try{localStorage.setItem('smartprospect.last',JSON.stringify({id,at:now()}))}catch(e){} /* pour rattacher un lien WhatsApp partagé ensuite */
  renderSheet();$('#sheet').classList.add('open')}
 function closeP(){M=null;$('#sheet').classList.remove('open')}
 function renderSheet(){
+ if(!M)return;
  const p=getP(M.id);if(!p){closeP();return}
  const sc=score(p),tracked=!!S.prospects[p.id],w=S.settings.w;
  if(M.text===null)M.text=message(p,M.lang,dueRelance(p)?'fu':'');
@@ -728,6 +1013,7 @@ function renderSheet(){
   </div>
   <div class="kv" style="margin-top:12px">${p.phoneAlt?`<span>Autre tél.</span><span><a href="tel:+${esc(p.phoneAlt)}">${esc(fmtPhone(p.phoneAlt))}</a></span>`:''}${p.address?`<span>Adresse</span><span>${esc(p.address)}</span>`:''}${p.email?`<span>Email</span><span>${esc(p.email)}</span>`:''}${p.hours?`<span>Horaires</span><span class="sm">${esc(p.hours)}</span>`:''}<span>Liens</span><span class="btns sm">${link(p.mapsUrl,'Google Maps')}${link(p.osmUrl,'OpenStreetMap')}${link(p.website,'Site')}${link(p.facebook,'Facebook')}${link(p.instagram,'Instagram')}</span></div>
  </div>
+ ${demoCard(p)}
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Message WhatsApp</h2><div class="pills">${[['fr','FR'],['en','EN'],['ar','AR']].map(([k,l])=>`<button class="pill ${M.lang===k?'on':''}" data-a="lang" data-v="${k}">${l}</button>`).join('')}</div></div>
   <textarea class="in" id="msg" style="margin-top:12px" ${M.lang==='ar'?'dir="rtl"':''}>${esc(M.text)}</textarea>
   <div class="btns" style="margin-top:6px"><button class="btn ghost sm" data-a="regen">Message initial</button><button class="btn ghost sm" data-a="regenfu">Message de relance</button><button class="btn ghost sm" data-a="copy">${ic('copy',16)}Copier</button></div>
@@ -797,12 +1083,29 @@ const A={
  },
  st:b=>{const p=getP(M.id);if(p.status===b.dataset.v)return;if(b.dataset.v==='encours'&&!p.contactedAt){p.contactedAt=now();log('contact',p)}setStatus(p,b.dataset.v);render()},
  reply:()=>{const p=getP(M.id);p.repliedAt=now();p.updatedAt=now();hist(p,'A répondu');log('reply',p);save();render()},
- stopmsg:()=>{const p=getP(M.id);exclude(p,'STOP');p.status='refuse';p.updatedAt=now();hist(p,'STOP reçu : exclu définitivement');log('refuse',p);save();toast('Exclu définitivement');render()},
- del:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression';return}delete S.prospects[M.id];save();closeP();render();toast('Prospect supprimé')},
- export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='smart-prospect-'+dayKey(now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
+ stopmsg:()=>{const p=getP(M.id);exclude(p,'STOP');queueDemoDel(p);cleanTrash();p.status='refuse';p.updatedAt=now();hist(p,'STOP reçu : exclu définitivement');log('refuse',p);save();toast('Exclu définitivement');render()},
+ del:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression';return}queueDemoDel(S.prospects[M.id]||{});delete S.prospects[M.id];save();cleanTrash();closeP();render();toast('Prospect supprimé')},
+ export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,settings:{...S.settings,geminiKey:'',ghToken:''}},null,1)],{type:'application/json'}));a.download='smart-prospect-'+dayKey(now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
  import:()=>$('#importFile').click(),
- reset:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer : tout effacer';return}S={prospects:{},excl:{},events:[],settings:structuredClone(DEF)};save();R={list:[],ctx:null,page:1};saveR();render();toast('Données effacées')},
- exdel:b=>{delete S.excl[b.dataset.k];save();render()}
+ reset:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer : tout effacer';return}S={prospects:{},excl:{},events:[],trash:[],settings:structuredClone(DEF)};save();R={list:[],ctx:null,page:1};saveR();render();toast('Données effacées')},
+ exdel:b=>{delete S.excl[b.dataset.k];save();render()},
+ ghsetup:async b=>{b.disabled=true;b.textContent='Préparation (30 s)…';try{await ghSetup();toast('GitHub est prêt')}catch(e){toast(e.message,true)}render()},
+ demo:async()=>{const p=getP(M.id);M.busy='Gemini rédige la démo (10 à 40 s)…';renderSheet();
+  try{await createDemo(p);if(M)M.busy='';if(M&&getP(M.id)?.demo?.state==='filming')toast('Tournage lancé : la vidéo arrive dans 2 à 4 minutes')}catch(e){if(M)M.busy='';toast(e.message,true)}
+  if(M)M.vfile=null;render()},
+ dprev:async()=>{const p=getP(M.id);M.busy='Préparation de l\'aperçu…';renderSheet();try{const ph=await demoPhotos(p);showPreview(buildDemo(p,p.demo.content,ph,p.demo.lang||M.lang))}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
+ pvclose:()=>$('#pv')?.remove(),
+ drefilm:async()=>{const p=getP(M.id);try{await startVideo(p)}catch(e){toast(e.message,true)}if(M)M.busy='';render()},
+ dphclear:()=>{M.photos=[];M.preview=null;renderSheet()},
+ vload:async()=>{const p=getP(M.id);M.busy='Téléchargement de la vidéo…';renderSheet();try{M.vfile=await videoFile(p)}catch(e){toast(e.status===404?'Vidéo introuvable : relancez le tournage.':e.message,true)}if(M)M.busy='';renderSheet()},
+ vshare:async()=>{const p=getP(M.id),f=M.vfile;if(!f)return;
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});hist(p,'Vidéo de démo partagée');save();renderSheet()}catch(e){if(e.name!=='AbortError')toast('Partage impossible : utilisez Télécharger',true)}}
+  else{A.vsave();toast('Partage non disponible ici : la vidéo est téléchargée')}},
+ vsave:()=>{const f=M.vfile;if(!f)return;const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+ dpub:async()=>{const p=getP(M.id);M.busy='Publication sur GitHub Pages…';renderSheet();try{await publishDemo(p);toast('Site publié : en ligne d\'ici 1 à 2 minutes')}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
+ dunpub:async b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer le retrait';return}const p=getP(M.id);M.busy='Retrait du site…';renderSheet();try{await unpublishDemo(p);toast('Site retiré')}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
+ dlinkmsg:()=>{M.text=message(getP(M.id),M.lang,'link');renderSheet();$('#msg')?.scrollIntoView({behavior:'smooth',block:'center'})},
+ dlinkcopy:async()=>{try{await navigator.clipboard.writeText(getP(M.id).demo.url);toast('Lien copié')}catch(e){toast('Copie refusée par le navigateur',true)}}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
@@ -819,6 +1122,7 @@ document.addEventListener('input',e=>{
  if(t.id==='bq'){UI.q=t.value;const pos=t.selectionStart;render();const n=$('#bq');n.focus();n.setSelectionRange(pos,pos)}
  if(t.id==='mPaste')parsePaste(t.value);
  if(t.id==='waPaste'&&M)M.paste=t.value;
+ if(t.id==='dInfo'&&M){const p=getP(M.id);p.demoInfo=t.value;S.prospects[p.id]?save():saveR()}
 });
 document.addEventListener('change',async e=>{
  const t=e.target;
@@ -827,6 +1131,8 @@ document.addEventListener('change',async e=>{
   S.settings.last={country:t.value,city:'',area:'',sector:DEF.last.sector};save();
   R={list:[],ctx:null,page:1,loading:false,error:''};saveR();render();$('#sCity').focus();
  }
+ if(t.id==='dPrice'&&M)M.showPrice=t.checked;
+ if(t.id==='dPhotos'&&M&&t.files.length){const fs=[...t.files].slice(0,6-M.photos.length);try{for(const f of fs)M.photos.push(await shrink(f));M.preview=null}catch(err){toast('Photo illisible',true)}renderSheet();return}
  if(t.id==='okChk'){M.ok=t.checked;$('#waBtn')?.classList.toggle('dis',!(M.ok&&getP(M.id)?.phone))}
  if(t.dataset.c==='st'){const p=S.prospects[t.dataset.id];if(p){if(t.value==='encours'&&!p.contactedAt){p.contactedAt=now();log('contact',p)}setStatus(p,t.value);render()}}
  if(t.dataset.f&&M){
@@ -840,10 +1146,10 @@ document.addEventListener('change',async e=>{
  if(t.dataset.s){
   const path=t.dataset.s.split('.'),o=path.length>1?S.settings[path[0]]:S.settings,k=path.at(-1);
   if(k==='myWa'){const n=normPhone(t.value,'MA');if(!n){toast('Numéro non reconnu',true);return}o[k]=n;save();render();toast('Numéro WhatsApp Business enregistré');return}
-  o[k]=t.type==='number'?Math.max(0,+t.value||0):k==='waBiz'?!!t.value:t.value;save();if(t.type==='number')render();toast('Réglage enregistré');
+  o[k]=t.type==='number'?Math.max(0,+t.value||0):k==='waBiz'||k==='showPrice'?!!t.value:t.value.trim();if(/^gh(Token|Demos|Sites)$/.test(k)){S.settings.ghReady=0;save();render()}save();if(t.type==='number')render();toast('Réglage enregistré');
  }
  if(t.id==='importFile'&&t.files[0]){
-  try{const d=JSON.parse(await t.files[0].text());if(!d.prospects||!d.settings)throw 0;localStorage.setItem(KEY,JSON.stringify(d));S=load();render();toast('Données importées')}
+  try{const d=JSON.parse(await t.files[0].text());if(!d.prospects||!d.settings)throw 0;const keep={geminiKey:S.settings.geminiKey,ghToken:S.settings.ghToken};d.settings={...d.settings,...Object.fromEntries(Object.entries(keep).filter(([k,v])=>v&&!d.settings[k]))};localStorage.setItem(KEY,JSON.stringify(d));S=load();render();toast('Données importées')}
   catch(err){toast('Fichier invalide',true)}
   t.value='';
  }
@@ -902,6 +1208,7 @@ function handleShare(){
 window.SP={get R(){return R},get S(){return S},search,geocode,overpass}; // aide au débogage (console)
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 purge();setInterval(purge,36e5);
+cleanTrash();tickRuns();setInterval(()=>{tickRuns();cleanTrash()},20000);
 handleShare();
 render();
 if(SHARE)parsePaste(SHARE);
