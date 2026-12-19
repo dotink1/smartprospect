@@ -243,7 +243,8 @@ const T={
   q:'Je peux vous envoyer une courte vidéo d\'une minute pour vous montrer à quoi ça pourrait ressembler ?',
   stop:'Répondez STOP pour ne plus être contacté.',
   fu:'Bonjour, je me permets de revenir vers vous au sujet de mon message pour {n}. Souhaitez-vous recevoir la vidéo d\'une minute ?',
-  vid:'Voici la vidéo de la maquette du site de {n}. Dites-moi ce que vous en pensez !',
+  vid:'Voici la vidéo : elle montre en une minute les sites que nous réalisons pour des entreprises comme {n}. Dites-moi ce que vous en pensez !',
+  price:'Merci pour votre retour ! Nous pouvons mettre en ligne le site de {n} en 48 h. Nos packs démarrent à {x}. Voulez-vous qu\'on en parle ?',
   link:'Voici la maquette du site de {n} : {u}\nElle peut être en ligne à votre nom en 48 h. Nos packs démarrent à {x}.'},
  en:{hi:'Hello,',
   obs:{none:'I came across {n} on the map in {v}, but couldn\'t find a website for your business.',
@@ -258,7 +259,8 @@ const T={
   q:'Would you like me to send a 1-minute video showing what it could look like?',
   stop:'Reply STOP to opt out.',
   fu:'Hello, just following up on my message about {n}. Would you like me to send the 1-minute video?',
-  vid:'Here is the video of the website mockup for {n}. Let me know what you think!',
+  vid:'Here is the video: in one minute it shows the websites we build for businesses like {n}. Let me know what you think!',
+  price:'Thanks for your feedback! We can have {n}\'s website live within 48 hours. Our packages start at {x}. Shall we talk about it?',
   link:'Here is the mockup of {n}\'s website: {u}\nIt can be live under your name within 48 hours. Our packages start at {x}.'},
  ar:{hi:'السلام عليكم،',
   obs:{none:'رأيت {n} على الخريطة في {v}، لكنني لم أجد لكم موقعًا إلكترونيًا.',
@@ -273,19 +275,21 @@ const T={
   q:'هل تودّون أن أرسل لكم فيديو قصيرًا مدته دقيقة واحدة لتروا كيف سيبدو؟',
   stop:'أرسلوا STOP إذا لم ترغبوا في تلقي رسائل أخرى.',
   fu:'السلام عليكم، أعود إليكم بخصوص رسالتي السابقة عن {n}. هل تودّون أن أرسل لكم الفيديو القصير؟',
-  vid:'هذا فيديو نموذج موقع {n}. أخبروني برأيكم!',
+  vid:'هذا هو الفيديو: يعرض في دقيقة واحدة المواقع التي ننجزها لشركات مثل {n}. أخبروني برأيكم!',
+  price:'شكرًا على ردكم! يمكننا إطلاق موقع {n} خلال 48 ساعة. باقاتنا تبدأ من {x}. هل نتحدث عن ذلك؟',
   link:'هذا نموذج موقع {n}: {u}\nيمكن أن يكون جاهزًا باسمكم خلال 48 ساعة. باقاتنا تبدأ من {x}.'}
 };
 
 /* ---------- État ---------- */
-const DEF={autoDemo:true,geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
+const DEF={autoDemo:false,geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
  goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:90,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
  sig:{fr:'Omniweb – Agence digitale',en:'Omniweb – Digital agency',ar:'Omniweb – وكالة رقمية'},
  last:{country:'FR',city:'',area:'',sector:'dentiste'},filters:{qual:true,phone:false,target:true,chain:true,tracked:true}};
 function load(){
  let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  const s=d.settings||{};
- if(s.purgeDays===180)s.purgeDays=90; // ancienne valeur (6 mois) → 3 mois
+ if(s.purgeDays===180)s.purgeDays=90;
+ if(!s.v3){s.autoDemo=false;s.v3=1} // vidéo commune : plus de démo automatique par prospect // ancienne valeur (6 mois) → 3 mois
  return {prospects:d.prospects||{},excl:d.excl||{},events:d.events||[],trash:d.trash||[],
   settings:{...DEF,...s,price:{...DEF.price,...(s.price||{})},w:{...DEF.w,...(s.w||{})},sig:{...DEF.sig,...(s.sig||{})},last:{...DEF.last,...(s.last||{})},filters:{...DEF.filters,...(s.filters||{})}}};
 }
@@ -523,6 +527,7 @@ function message(p,lang,kind){
  const fill=s=>s.replace('{n}',p.name||'').replace('{v}',city.replace(/(^|[\s-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase())).replace('{h}',sk.host||'').replace('{p}',p.psi?.perf??'');
  if(kind==='fu')return fill(t.fu)+'\n\n'+S.settings.sig[lang]+'\n'+t.stop;
  if(kind==='vid')return fill(t.vid);
+ if(kind==='price')return fill(t.price).replace('{x}',priceTxt(p,lang))+'\n\n'+S.settings.sig[lang];
  if(kind==='link')return fill(t.link).replace('{u}',p.demo?.url||'').replace('{x}',priceTxt(p,lang))+'\n\n'+S.settings.sig[lang];
  let o=sk.kind;
  if(p.psi?.down)o='down';else if(sk.kind==='pro'||sk.kind==='http'&&p.psi){o=p.psi&&p.psi.perf<60?'slow':p.psi&&!p.psi.https?'http':'ok'}
@@ -871,21 +876,21 @@ function contactNow(p,lang){
  p.contactedAt=now();p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
  p.status='encours';p.updatedAt=now();hist(p,'Message WhatsApp ouvert ('+lang.toUpperCase()+')');log('contact',p);save();
 }
+// Parcours avec la vidéo de présentation commune (envoyée à la main depuis la galerie)
 function readyCard(){
- const P=Object.values(S.prospects).filter(p=>p.status==='nouveau'||p.status==='encours');
- const ready=P.filter(p=>p.demo?.state==='video'&&!p.demo.done).sort((a,b)=>(a.demo.videoAt||0)-(b.demo.videoAt||0));
- const wip=P.filter(p=>!p.demo&&!p.demoSkip||p.demo?.state==='filming').length;
- setTimeout(()=>ready.filter(p=>p.contactedAt&&!p.demo.sentAt).slice(0,8).forEach(prefetchVideo),0);
- const step=p=>{const d=p.demo,id=esc(p.id),lang=langFor(p);
-  if(!p.contactedAt)return p.phone?`<a class="btn pri" data-a="qmsg" data-id="${id}" href="${esc(waHref(p,message(p,lang,'')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le message</a>`:`<button class="btn" data-a="open" data-id="${id}">Ajouter le numéro</button>`;
-  if(!d.sentAt)return`<div class="btns">${VC[d.slug]?`<button class="btn ${d.savedAt?'':'pri'}" data-a="qvsave" data-id="${id}">${d.savedAt?'Vidéo enregistrée ✓':'1. Enregistrer la vidéo'}</button>`:`<button class="btn" disabled>Téléchargement…</button>`}<a class="btn ${d.savedAt?'pri':''}" data-a="qvwa" data-id="${id}" href="${esc(waHref(p,message(p,lang,'vid')))}" target="_blank" rel="noopener">${ic('wa',18)}2. Ouvrir WhatsApp</a></div>`;
-  if(!d.url)return`<button class="btn" data-a="qpub" data-id="${id}">${ic('globe',18)}Publier le site</button>`;
-  return`<a class="btn pri" data-a="qlink" data-id="${id}" href="${esc(waHref(p,message(p,lang,'link')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le lien et le prix</a>`;
+ const P=Object.values(S.prospects).filter(p=>(p.status==='nouveau'||p.status==='encours')&&!p.priceAt);
+ const stage=p=>!p.contactedAt?0:!p.vidAt?1:2;
+ const list=P.sort((a,b)=>stage(b)-stage(a)||(a.contactedAt||a.addedAt)-(b.contactedAt||b.addedAt)).slice(0,20);
+ const step=p=>{const id=esc(p.id),lang=langFor(p);
+  if(!p.phone)return`<button class="btn" data-a="open" data-id="${id}">Ajouter le numéro</button>`;
+  if(!p.contactedAt)return`<a class="btn pri" data-a="qmsg" data-id="${id}" href="${esc(waHref(p,message(p,lang,'')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le message</a>`;
+  if(!p.vidAt)return`<a class="btn ${p.repliedAt?'pri':''}" data-a="qvwa" data-id="${id}" href="${esc(waHref(p,message(p,lang,'vid')))}" target="_blank" rel="noopener">${ic('wa',18)}Il a dit oui : vidéo ${lang==='en'?'EN':'FR'}</a>`;
+  return`<a class="btn pri" data-a="qprice" data-id="${id}" href="${esc(waHref(p,message(p,lang,'price')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le prix</a>`;
  };
- const lab=p=>!p.contactedAt?'1 · Premier message':!p.demo.sentAt?'2 · Vidéo, après sa réponse : joignez-la avec le trombone':!p.demo.url?'3 · Mise en ligne':'4 · Lien et prix';
- return`<div class="card" style="margin-bottom:12px"><div class="head" style="margin-bottom:6px"><h2>Prêts à envoyer</h2><span class="tag ${autoOn()?'acc':''}">${autoOn()?(wip?wip+' démo'+(wip>1?'s':'')+' en préparation':'Démos automatiques actives'):'Démos automatiques en pause'}</span></div>
-  ${!autoOn()?`<p class="mut sm">Activez-les dans Réglages › Démos et vidéos (clé Gemini, jeton GitHub, « Préparer GitHub »).</p>`:''}
-  <div class="list">${ready.length?ready.map(p=>`<div class="row" style="flex-wrap:wrap"><div class="av">${initials(p.name)}</div><div class="grow" style="min-width:150px;cursor:pointer" data-a="open" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="meta">${lab(p)}${p.contactedAt&&!p.repliedAt?' · contacté il y a '+daysAgo(p.contactedAt)+' j':''}</div></div>${step(p)}</div>`).join(''):`<div class="empty"><b>Rien à envoyer pour l'instant</b>Ajoutez des prospects au Suivi : leur démo et leur vidéo se préparent toutes seules.</div>`}</div></div>`;
+ const lab=p=>!p.contactedAt?'1 · Premier message':!p.vidAt?'2 · Vidéo, s\'il dit oui':'3 · Prix, après la vidéo';
+ return`<div class="card" style="margin-bottom:12px"><div class="head" style="margin-bottom:6px"><h2>À envoyer</h2><div class="btns"><a class="btn sm" href="video-presentation.mp4" download="Omniweb - Votre site en 48 h.mp4">Vidéo FR</a><a class="btn sm" href="video-presentation-en.mp4" download="Omniweb - Your website in 48 hours.mp4">Vidéo EN</a></div></div>
+  <p class="mut sm">Téléchargez les vidéos une fois : elles vont dans votre galerie. Vidéo FR pour les messages en français et en arabe, vidéo EN pour les messages en anglais (États-Unis et pays anglophones). Pour chaque prospect, le bouton ouvre WhatsApp avec le texte prêt : joignez la vidéo avec le trombone, puis envoyez.</p>
+  <div class="list" style="margin-top:6px">${list.length?list.map(p=>`<div class="row" style="flex-wrap:wrap"><div class="av">${initials(p.name)}</div><div class="grow" style="min-width:150px;cursor:pointer" data-a="open" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="meta">${lab(p)}${p.contactedAt&&!p.repliedAt?' · contacté il y a '+daysAgo(p.contactedAt)+' j':''}</div></div>${step(p)}</div>`).join(''):`<div class="empty"><b>Rien à envoyer</b>Ajoutez des prospects au Suivi depuis la Recherche.</div>`}</div></div>`;
 }
 function demoCard(p){
  const d=p.demo,busy=!!M.busy,fm=FMT[fmtOf(p)];
@@ -1194,7 +1199,8 @@ const A={
   if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:p.name});ok=true}catch(e){if(e.name==='AbortError')return}}
   if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=(p.name||'demo').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()+' - démo.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Vidéo enregistrée dans Téléchargements')}
   p.demo.savedAt=now();hist(p,'Vidéo enregistrée');save();render()},
- qvwa:b=>{const p=S.prospects[b.dataset.id];if(!p)return;if(!p.repliedAt){p.repliedAt=now();log('reply',p)}p.demo.sentAt=now();p.updatedAt=now();hist(p,'WhatsApp ouvert pour envoyer la vidéo');save();setTimeout(render,50)},
+ qvwa:b=>{const p=S.prospects[b.dataset.id];if(!p)return;if(!p.repliedAt){p.repliedAt=now();log('reply',p)}p.vidAt=now();p.updatedAt=now();hist(p,'Vidéo de présentation envoyée');save();setTimeout(render,50)},
+ qprice:b=>{const p=S.prospects[b.dataset.id];if(!p)return;p.priceAt=now();p.updatedAt=now();hist(p,'Prix envoyé : '+priceTxt(p));save();setTimeout(render,50)},
  qpub:async b=>{const p=S.prospects[b.dataset.id];b.disabled=true;b.textContent='Publication…';try{await publishDemo(p);toast('Site publié : le lien fonctionne d\'ici 1 à 2 minutes')}catch(e){toast(e.message,true)}render()},
  qlink:b=>{const p=S.prospects[b.dataset.id];if(!p)return;p.demo.done=true;hist(p,'Lien et prix envoyés');save();setTimeout(render,50)},
  ghsetup:async b=>{b.disabled=true;b.textContent='Préparation (30 s)…';try{await ghSetup();toast('GitHub est prêt')}catch(e){toast(e.message,true)}render()},
