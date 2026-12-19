@@ -276,12 +276,13 @@ const T={
 
 /* ---------- État ---------- */
 const DEF={geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
- goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:180,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
+ goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:90,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
  sig:{fr:'Omniweb – Agence digitale',en:'Omniweb – Digital agency',ar:'Omniweb – وكالة رقمية'},
  last:{country:'FR',city:'',area:'',sector:'dentiste'},filters:{qual:true,phone:false,target:true,chain:true,tracked:true}};
 function load(){
  let d={};try{d=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  const s=d.settings||{};
+ if(s.purgeDays===180)s.purgeDays=90; // ancienne valeur (6 mois) → 3 mois
  return {prospects:d.prospects||{},excl:d.excl||{},events:d.events||[],trash:d.trash||[],
   settings:{...DEF,...s,price:{...DEF.price,...(s.price||{})},w:{...DEF.w,...(s.w||{})},sig:{...DEF.sig,...(s.sig||{})},last:{...DEF.last,...(s.last||{})},filters:{...DEF.filters,...(s.filters||{})}}};
 }
@@ -560,10 +561,10 @@ function purge(){
  let n=0;
  for(const p of Object.values(S.prospects)){
   const d=purgeIn(p);
-  if(d!==null&&d<=0){exclude(p,'Sans réponse 6 mois');queueDemoDel(p);delete S.prospects[p.id];n++}
+  if(d!==null&&d<=0){exclude(p,'Sans réponse 3 mois');queueDemoDel(p);delete S.prospects[p.id];n++}
  }
  S.events=S.events.filter(e=>now()-e.at<400*DAY);
- if(n){S.events.push({t:'purge',at:now(),n});save();toast(n+' prospect(s) sans réponse depuis 6 mois supprimé(s)')}
+ if(n){S.events.push({t:'purge',at:now(),n});save();toast(n+' prospect(s) sans réponse depuis 3 mois supprimé(s)')}
 }
 
 /* ---------- Démos de site (Gemini + GitHub + vidéo) ---------- */
@@ -864,7 +865,7 @@ function vHome(){
    <div class="list" style="margin-top:6px">${rel.length?rel.map(([p,r])=>`<div class="row"><div class="av">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">Contacté il y a ${daysAgo(p.contactedAt)} j · relance ${r}</div></div><button class="btn sq" data-a="open" data-id="${esc(p.id)}" aria-label="Ouvrir la fiche">${ic('wa')}</button></div>`).join(''):`<div class="empty"><b>Aucune relance aujourd'hui</b>Les relances apparaissent 3 puis 7 jours après un message sans réponse.</div>`}</div>
   </div>
  </div>
- ${soon.length?`<div class="card" style="margin-top:12px;border:2px solid var(--bad)"><h2>Suppression automatique sous 7 jours</h2><p class="mut sm" style="margin:4px 0 6px">Sans réponse depuis presque 6 mois. Marquez « A répondu » pour les garder.</p><div class="list">${soon.map(([p,dd])=>`<div class="row click" data-a="open" data-id="${esc(p.id)}"><div class="av">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">Supprimé dans ${Math.max(0,dd)} j</div></div></div>`).join('')}</div></div>`:''}
+ ${soon.length?`<div class="card" style="margin-top:12px;border:2px solid var(--bad)"><h2>Suppression automatique sous 7 jours</h2><p class="mut sm" style="margin:4px 0 6px">Sans réponse depuis presque 3 mois. Marquez « A répondu » pour les garder.</p><div class="list">${soon.map(([p,dd])=>`<div class="row click" data-a="open" data-id="${esc(p.id)}"><div class="av">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">Supprimé dans ${Math.max(0,dd)} j</div></div></div>`).join('')}</div></div>`:''}
  <div class="card" style="margin-top:12px"><h2>Dernières activités</h2><div class="list" style="margin-top:6px">${act.length?act.map(e=>{const p=S.prospects[e.pid];return`<div class="row"><span class="tag">${lab[e.t]||e.t}</span><div class="grow nm">${e.t==='purge'?e.n+' prospect(s) supprimé(s)':esc(p?.name||'Prospect supprimé')}</div><span class="mut sm">${fmtD(e.at)}</span></div>`}).join(''):`<div class="empty"><b>Rien pour l'instant</b>Lancez une recherche pour trouver vos premiers prospects.</div>`}</div></div>`;
 }
 
@@ -922,7 +923,7 @@ function vBoard(){
   return`<div class="pc" data-a="open" data-id="${esc(p.id)}"><div class="hd"><div class="av" style="width:36px;height:36px;font-size:12px;background:#fff">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">${esc(SEC(p.sector)?.label||'')} · ${esc(p.city||'')}</div></div><span class="tag ${sc.total>=S.settings.threshold?'acc':''}">${sc.total}</span></div><div class="tags">${reachTag(p)}</div>
   ${p.status==='encours'?`<p class="meta" style="margin-top:6px">${p.repliedAt?'A répondu le '+fmtD(p.repliedAt):`Contacté il y a ${daysAgo(p.contactedAt)} j`}${r?' · <b style="color:var(--wait)">relance '+r+'</b>':''}${pi!==null&&pi<=30?` · suppression dans ${Math.max(0,pi)} j`:''}</p>`:''}
   <select data-c="st" data-id="${esc(p.id)}" aria-label="Statut">${ST.map(s=>`<option value="${s[0]}" ${p.status===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div>`};
- return`<div class="head"><div><h1>Suivi</h1><p>${Object.keys(S.prospects).length} prospects. Les messages sans réponse sont supprimés après 6 mois.</p></div><input class="in" id="bq" style="max-width:280px" placeholder="Rechercher un nom" value="${esc(UI.q)}"></div>
+ return`<div class="head"><div><h1>Suivi</h1><p>${Object.keys(S.prospects).length} prospects. Les messages sans réponse sont supprimés après 3 mois.</p></div><input class="in" id="bq" style="max-width:280px" placeholder="Rechercher un nom" value="${esc(UI.q)}"></div>
  <div class="pills stpills" style="margin-bottom:12px">${ST.map(s=>`<button class="pill ${UI.col===s[0]?'on':''}" data-a="col" data-v="${s[0]}"><i class="dot ${s[2]}"></i>${s[1]} ${by(s[0]).length}</button>`).join('')}</div>
  <div class="cols">${ST.map(s=>{const l=by(s[0]);return`<div class="card col only ${UI.col===s[0]?'show':''}" style="padding:16px"><h2><i class="dot ${s[2]}"></i>${s[1]}<span class="mut" style="margin-left:auto">${l.length}</span></h2>${l.length?l.map(card).join(''):`<div class="empty sm">${s[0]==='nouveau'?'Ajoutez des prospects depuis la recherche.':s[0]==='encours'?'Les prospects contactés arrivent ici.':s[0]==='traite'?'Les dossiers conclus arrivent ici.':'Les refus sont exclus des futures recherches.'}</div>`}</div>`}).join('')}</div>`;
 }
@@ -962,7 +963,7 @@ function vSettings(){
  ${S.trash?.length?`<p class="mut sm">${S.trash.length} démo(s) de prospects supprimés en attente d'effacement sur GitHub.</p>`:''}</div>
  <div class="card"><h2>Données</h2><p class="mut sm" style="margin:4px 0 12px">Sauvegardez régulièrement : vider le navigateur efface tout. L'export sert aussi à passer de l'ordinateur au téléphone.</p>
   <div class="btns"><button class="btn" data-a="export">Exporter (JSON)</button><button class="btn" data-a="import">Importer</button><button class="btn ghost" data-a="reset" style="color:var(--bad)">Tout effacer</button></div></div>
- <div class="card"><h2>Liste d'exclusion (${ex.length})</h2><p class="mut sm" style="margin:4px 0 6px">Refus, STOP et sans réponse après 6 mois. Seule une empreinte SHA-256 est gardée : ces entreprises ne réapparaissent plus dans les recherches.</p>
+ <div class="card"><h2>Liste d'exclusion (${ex.length})</h2><p class="mut sm" style="margin:4px 0 6px">Refus, STOP et sans réponse après 3 mois. Seule une empreinte SHA-256 est gardée : ces entreprises ne réapparaissent plus dans les recherches.</p>
   <div class="list">${ex.slice(0,50).map(([k,e])=>`<div class="row"><span class="tag">${esc(e.reason)}</span><div class="grow meta">${esc(e.label||'')} · ${k.slice(0,10)}…</div><span class="mut sm">${fmtD(e.at)}</span><button class="btn sq ghost" data-a="exdel" data-k="${esc(k)}" aria-label="Retirer">${ic('x',18)}</button></div>`).join('')||'<div class="empty">Aucune exclusion.</div>'}</div></div>
  </div>`;
 }
