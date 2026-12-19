@@ -1,8 +1,8 @@
 // Service worker de Smart Prospect : rend l'app installable et utilisable hors ligne.
 // Seuls les fichiers de l'app sont mis en cache. Les appels à OpenStreetMap, PageSpeed, etc.
 // passent toujours par le réseau (ils ne sont jamais interceptés).
-const CACHE = 'smart-prospect-v5';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const CACHE = 'smart-prospect-v6';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png', './apple-touch-icon-v2.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
