@@ -880,18 +880,19 @@ function contactNow(p,lang){
 }
 // Parcours avec la vidéo de présentation commune (envoyée à la main depuis la galerie)
 function readyCard(){
- const P=Object.values(S.prospects).filter(p=>(p.status==='nouveau'||p.status==='encours')&&!p.priceAt);
+ const P=Object.values(S.prospects).filter(p=>(p.status==='nouveau'||p.status==='encours')&&!p.priceAt&&(!p.contactedAt||p.repliedAt));
  const stage=p=>!p.contactedAt?0:!p.vidAt?1:2;
- const list=P.sort((a,b)=>stage(b)-stage(a)||(a.contactedAt||a.addedAt)-(b.contactedAt||b.addedAt)).slice(0,20);
+ const list=[...P].sort((a,b)=>stage(b)-stage(a)||(a.contactedAt||a.addedAt)-(b.contactedAt||b.addedAt)).slice(0,10);
  const step=p=>{const id=esc(p.id),lang=langFor(p);
   if(!p.phone)return`<button class="btn" data-a="open" data-id="${id}">Ajouter le numéro</button>`;
   if(!p.contactedAt)return`<a class="btn pri" data-a="qmsg" data-id="${id}" href="${esc(waHref(p,message(p,lang,'')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le message</a>`;
-  if(!p.vidAt)return`<a class="btn ${p.repliedAt?'pri':''}" data-a="qvwa" data-id="${id}" href="${esc(waHref(p,message(p,lang,'vid')))}" target="_blank" rel="noopener">${ic('wa',18)}Il a dit oui : vidéo ${lang==='en'?'EN':'FR'}</a>`;
+  if(!p.vidAt)return`<a class="btn ${p.repliedAt?'pri':''}" data-a="qvwa" data-id="${id}" href="${esc(waHref(p,message(p,lang,'vid')))}" target="_blank" rel="noopener">${ic('wa',18)}Vidéo ${lang==='en'?'EN':'FR'}</a>`;
   return`<a class="btn pri" data-a="qprice" data-id="${id}" href="${esc(waHref(p,message(p,lang,'price')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le prix</a>`;
  };
- const lab=p=>!p.contactedAt?'1 · Premier message':!p.vidAt?'2 · Vidéo, s\'il dit oui':'3 · Prix, après la vidéo';
- return`<div class="card" style="margin-bottom:12px"><div class="head" style="margin-bottom:6px"><h2>À envoyer</h2><div class="btns"><a class="btn sm" href="video-presentation.mp4" download="Omniweb - Votre site en 48 h.mp4">Vidéo FR</a><a class="btn sm" href="video-presentation-en.mp4" download="Omniweb - Your website in 48 hours.mp4">Vidéo EN</a></div></div>
-  <p class="mut sm">Téléchargez les vidéos une fois : elles vont dans votre galerie. Vidéo FR pour les messages en français et en arabe, vidéo EN pour les messages en anglais (États-Unis et pays anglophones). Pour chaque prospect, le bouton ouvre WhatsApp avec le texte prêt : joignez la vidéo avec le trombone, puis envoyez.</p>
+ const lab=p=>!p.contactedAt?'Premier message':!p.vidAt?'A répondu · envoyer la vidéo':'Vidéo envoyée · envoyer le prix';
+ if(!list.length)return'';
+ return`<div class="card" style="margin-top:12px"><div class="head" style="margin-bottom:6px"><h2>À envoyer (${P.length})</h2><div class="btns"><a class="btn sm" href="video-presentation.mp4" download="Omniweb - Votre site en 48 h.mp4">Vidéo FR</a><a class="btn sm" href="video-presentation-en.mp4" download="Omniweb - Your website in 48 hours.mp4">Vidéo EN</a></div></div>
+  <p class="mut sm">Joignez la vidéo avec le trombone dans WhatsApp.</p>
   <div class="list" style="margin-top:6px">${list.length?list.map(p=>`<div class="row" style="flex-wrap:wrap"><div class="av">${initials(p.name)}</div><div class="grow" style="min-width:150px;cursor:pointer" data-a="open" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="meta">${lab(p)}${p.contactedAt&&!p.repliedAt?' · contacté il y a '+daysAgo(p.contactedAt)+' j':''}</div></div>${step(p)}</div>`).join(''):`<div class="empty"><b>Rien à envoyer</b>Ajoutez des prospects au Suivi depuis la Recherche.</div>`}</div></div>`;
 }
 function demoCard(p){
@@ -947,7 +948,6 @@ function vHome(){
  const act=[...E].reverse().slice(0,8);
  const lab={add:'Ajouté',contact:'Message envoyé',reply:'A répondu',done:'Traité',refuse:'Refusé',relance:'Relancé',purge:'Purge automatique'};
  return`<div class="head"><div><h1>Prospection du jour</h1><p>${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p></div><a class="btn pri" href="#recherche">${ic('search',18)}Trouver des prospects</a></div>
- ${readyCard()}
  <div class="kpis">
   <div class="card kpi acc"><h3 class="mut">Qualifiés contactés aujourd'hui</h3><div class="big">${tq}<span style="font-size:22px"> / ${st.goal}</span></div><div class="prog"><i style="width:${Math.min(100,tq/st.goal*100)}%"></i></div></div>
   <div class="card kpi"><h3>Série d'objectifs tenus</h3><div class="big">${streak}</div><p class="mut sm">jour${streak>1?'s':''} d'affilée</p></div>
@@ -965,6 +965,7 @@ function vHome(){
    <div class="list" style="margin-top:6px">${rel.length?rel.map(([p,r])=>`<div class="row"><div class="av">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">Contacté il y a ${daysAgo(p.contactedAt)} j · relance ${r}</div></div><button class="btn sq" data-a="open" data-id="${esc(p.id)}" aria-label="Ouvrir la fiche">${ic('wa')}</button></div>`).join(''):`<div class="empty"><b>Aucune relance aujourd'hui</b>Les relances apparaissent 3 puis 7 jours après un message sans réponse.</div>`}</div>
   </div>
  </div>
+ ${readyCard()}
  ${soon.length?`<div class="card" style="margin-top:12px;border:2px solid var(--bad)"><h2>Suppression automatique sous 7 jours</h2><p class="mut sm" style="margin:4px 0 6px">Sans réponse depuis presque 3 mois. Marquez « A répondu » pour les garder.</p><div class="list">${soon.map(([p,dd])=>`<div class="row click" data-a="open" data-id="${esc(p.id)}"><div class="av">${initials(p.name)}</div><div class="grow"><div class="nm">${esc(p.name)}</div><div class="meta">Supprimé dans ${Math.max(0,dd)} j</div></div></div>`).join('')}</div></div>`:''}
  <div class="card" style="margin-top:12px"><h2>Dernières activités</h2><div class="list" style="margin-top:6px">${act.length?act.map(e=>{const p=S.prospects[e.pid];return`<div class="row"><span class="tag">${lab[e.t]||e.t}</span><div class="grow nm">${e.t==='purge'?e.n+' prospect(s) supprimé(s)':esc(p?.name||'Prospect supprimé')}</div><span class="mut sm">${fmtD(e.at)}</span></div>`}).join(''):`<div class="empty"><b>Rien pour l'instant</b>Lancez une recherche pour trouver vos premiers prospects.</div>`}</div></div>`;
 }
@@ -1047,6 +1048,7 @@ function vSettings(){
   <label class="f full">Signature AR<input class="in" dir="rtl" data-s="sig.ar" value="${esc(s.sig.ar)}"></label>
  </div><p class="mut sm" style="margin-top:8px">France et Belgique : français. États-Unis : anglais. Chaque message reste modifiable avant l'envoi.</p></div>
  <div class="card"><h2 style="margin-bottom:12px">Analyse des sites</h2><label class="f">Clé PageSpeed Insights (gratuite, facultative)<input class="in" data-s="psiKey" value="${esc(s.psiKey)}" placeholder="Sans clé, le quota partagé s'épuise vite" autocomplete="off"></label><p class="mut sm" style="margin-top:8px">Clé gratuite et sans carte bancaire : Google Cloud Console → API PageSpeed Insights → Identifiants.</p></div>
+ <div class="card"><h2>Vidéos de présentation</h2><p class="mut sm" style="margin:4px 0 12px">À télécharger une fois dans votre galerie. FR pour les messages en français et en arabe, EN pour l'anglais.</p><div class="btns"><a class="btn" href="video-presentation.mp4" download="Omniweb - Votre site en 48 h.mp4">Télécharger la vidéo FR</a><a class="btn" href="video-presentation-en.mp4" download="Omniweb - Your website in 48 hours.mp4">Télécharger la vidéo EN</a></div></div>
  <div class="card"><h2 style="margin-bottom:12px">Démos et vidéos</h2><div class="form">
   <label class="f">Clé Gemini (gratuite)<input class="in" type="password" data-s="geminiKey" value="${esc(s.geminiKey)}" autocomplete="off" placeholder="AIza…"></label>
   <label class="f">Modèle Gemini<input class="in" data-s="geminiModel" value="${esc(s.geminiModel)}" autocomplete="off"></label>
