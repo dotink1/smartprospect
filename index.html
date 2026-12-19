@@ -290,7 +290,7 @@ function load(){
  const s=d.settings||{};
  if(s.purgeDays===180)s.purgeDays=90;
  if(!s.v3){s.autoDemo=false;s.v3=1} // vidéo commune : plus de démo automatique par prospect // ancienne valeur (6 mois) → 3 mois
- return {prospects:d.prospects||{},excl:d.excl||{},events:d.events||[],trash:d.trash||[],
+ return {prospects:d.prospects||{},excl:d.excl||{},sent:d.sent||{},events:d.events||[],trash:d.trash||[],
   settings:{...DEF,...s,price:{...DEF.price,...(s.price||{})},w:{...DEF.w,...(s.w||{})},sig:{...DEF.sig,...(s.sig||{})},last:{...DEF.last,...(s.last||{})},filters:{...DEF.filters,...(s.filters||{})}}};
 }
 let S=load();
@@ -344,6 +344,8 @@ async function sha(s){
 }
 async function keysOf(p){const k=[];if(p.phone)k.push(await sha('tel:'+p.phone));if(p.phoneAlt)k.push(await sha('tel:'+p.phoneAlt));k.push(await sha('nom:'+norm(p.name)+'|'+norm(p.city)));return k}
 const isExcluded=p=>(p.keys||[]).some(k=>S.excl[k]);
+const isSent=p=>(p.keys||[]).some(k=>S.sent?.[k]);
+function markSent(p){S.sent=S.sent||{};(p.keys||[]).forEach(k=>S.sent[k]=now())}
 function trackedIndex(){const s=new Set();for(const p of Object.values(S.prospects)){s.add(p.id);(p.keys||[]).forEach(k=>s.add(k))}return s}
 const isTracked=(p,idx)=>idx.has(p.id)||(p.keys||[]).some(k=>idx.has(k));
 function exclude(p,reason){(p.keys||[]).forEach(k=>S.excl[k]={reason,at:now(),label:(p.name||'').slice(0,2)+'…'})}
@@ -873,7 +875,7 @@ async function autoTick(){
 }
 const autoOn=()=>S.settings.autoDemo&&ghReady()&&S.settings.geminiKey;
 function contactNow(p,lang){
- p.contactedAt=now();p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
+ p.contactedAt=now();markSent(p);p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
  p.status='encours';p.updatedAt=now();hist(p,'Message WhatsApp ouvert ('+lang.toUpperCase()+')');log('contact',p);save();
 }
 // Parcours avec la vidéo de présentation commune (envoyée à la main depuis la galerie)
@@ -969,8 +971,8 @@ function vHome(){
 
 function vSearch(){
  const L=S.settings.last,F=S.settings.filters,idx=trackedIndex();
- const all=R.list.filter(p=>!isExcluded(p)).map(p=>({p,sc:score(p),tr:isTracked(p,idx)}));
- const hidden=R.list.length-all.length;
+ const all=R.list.filter(p=>!isExcluded(p)&&!isSent(p)).map(p=>({p,sc:score(p),tr:isTracked(p,idx)}));
+ const sentN=R.list.filter(p=>!isExcluded(p)&&isSent(p)).length,hidden=R.list.length-all.length-sentN;
  let list=all.filter(({p,sc,tr})=>(!F.qual||sc.total>=S.settings.threshold)&&(!F.phone||p.phone)&&(!F.wa||RANK[reach(p)]>=3)&&(!F.target||isTarget(sc))&&(!F.chain||!p.chain)&&(!F.tracked||!tr));
  // Les plus faciles à joindre d'abord (WhatsApp confirmé, puis mobiles), puis par score
  list.sort((a,b)=>RANK[reach(b.p)]-RANK[reach(a.p)]||b.sc.total-a.sc.total);
@@ -1002,7 +1004,7 @@ function vSearch(){
  </details>
  <div class="card" style="margin-top:12px">
   <div class="pills" style="margin-bottom:6px">${fl.map(([k,l])=>`<button class="pill ${F[k]?'on':''}" data-a="filt" data-k="${k}">${l}</button>`).join('')}</div>
-  ${R.ctx&&!R.loading&&!R.error?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 4px"><p class="mut sm">${list.length} résultat${list.length>1?'s':''} sur ${all.length} · ${esc(SEC(R.ctx.sector)?.label)} · ${esc(R.ctx.area?R.ctx.area+', ':'')}${esc(R.ctx.city)}${hidden?` · ${hidden} exclu${hidden>1?'s':''} masqué${hidden>1?'s':''}`:''}${R.cachedAt?` · résultats du ${new Date(R.cachedAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</p>${R.cachedAt?'<button class="btn ghost sm" data-a="retry">Actualiser</button>':''}</div>`:''}
+  ${R.ctx&&!R.loading&&!R.error?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 4px"><p class="mut sm">${list.length} résultat${list.length>1?'s':''} sur ${all.length} · ${esc(SEC(R.ctx.sector)?.label)} · ${esc(R.ctx.area?R.ctx.area+', ':'')}${esc(R.ctx.city)}${sentN?` · ${sentN} déjà contacté${sentN>1?'s':''} masqué${sentN>1?'s':''}`:''}${hidden?` · ${hidden} exclu${hidden>1?'s':''} masqué${hidden>1?'s':''}`:''}${R.cachedAt?` · résultats du ${new Date(R.cachedAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</p>${R.cachedAt?'<button class="btn ghost sm" data-a="retry">Actualiser</button>':''}</div>`:''}
   ${R.loading?`<p class="sm" id="stage" style="margin-top:10px">${esc(R.stage||'')}</p><div class="sk"></div><div class="sk"></div><div class="sk"></div>`:R.error?`<div class="empty"><b>${esc(R.error)}</b>${R.detail?`<span class="sm">${esc(R.detail)}</span>`:''}${R.ctx?'<div class="btns" style="justify-content:center;margin-top:12px"><button class="btn pri" data-a="retry">Réessayer</button></div>':''}</div>`:!R.ctx?`<div class="empty"><b>Lancez une recherche</b>Choisissez un pays, une ville et un secteur. Les résultats sont triés par score.</div>`:!list.length?`<div class="empty"><b>Aucun résultat avec ces filtres</b>Désactivez un filtre, par exemple « Qualifiés » ou « Avec téléphone ».</div>`:
   `<div class="list">${shown.map(({p,sc,tr})=>`<div class="row click" data-a="open" data-id="${esc(p.id)}">
    <div class="av">${initials(p.name)}</div>
@@ -1171,7 +1173,7 @@ const A={
   const fu=p.status==='encours'&&p.contactedAt&&!p.repliedAt;
   if(fu){(p.relances=p.relances||[]).push(now());hist(p,'Relance WhatsApp envoyée');log('relance',p)}
   else{
-   p.contactedAt=now();p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
+   p.contactedAt=now();markSent(p);p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
    p.status='encours';p.updatedAt=now();hist(p,'Message WhatsApp ouvert ('+M.lang.toUpperCase()+')');log('contact',p);
   }
   save();M.ok=false;setTimeout(render,50);
@@ -1187,7 +1189,7 @@ const A={
  del:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer la suppression';return}queueDemoDel(S.prospects[M.id]||{});delete S.prospects[M.id];save();cleanTrash();closeP();render();toast('Prospect supprimé')},
  export:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...S,settings:{...S.settings,geminiKey:'',ghToken:''}},null,1)],{type:'application/json'}));a.download='smart-prospect-'+dayKey(now())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},
  import:()=>$('#importFile').click(),
- reset:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer : tout effacer';return}S={prospects:{},excl:{},events:[],trash:[],settings:structuredClone(DEF)};save();R={list:[],ctx:null,page:1};saveR();render();toast('Données effacées')},
+ reset:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer : tout effacer';return}S={prospects:{},excl:{},sent:{},events:[],trash:[],settings:structuredClone(DEF)};save();R={list:[],ctx:null,page:1};saveR();render();toast('Données effacées')},
  exdel:b=>{delete S.excl[b.dataset.k];save();render()},
  qmsg:(b,e)=>{const p=S.prospects[b.dataset.id];if(!p)return;if(p.phone===myWa()){e.preventDefault();toast('C\'est votre propre numéro WhatsApp Business',true);return}contactNow(p,langFor(p));setTimeout(render,50)},
  qvid:async b=>{const p=S.prospects[b.dataset.id],f=VC[p?.demo?.slug];if(!f)return;
@@ -1321,6 +1323,7 @@ function handleShare(){
 
 window.SP={get R(){return R},get S(){return S},search,geocode,overpass}; // aide au débogage (console)
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+Object.values(S.prospects).forEach(p=>{if(p.contactedAt)markSent(p)});save();
 purge();setInterval(purge,36e5);
 if(ghReady()&&S.settings.kitVer!==KIT_VER)ghSetup().catch(()=>{});
 cleanTrash();tickRuns();setTimeout(autoTick,1500);setInterval(()=>{tickRuns();cleanTrash();autoTick()},20000);
