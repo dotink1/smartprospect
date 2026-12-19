@@ -275,7 +275,7 @@ const T={
 };
 
 /* ---------- État ---------- */
-const DEF={geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
+const DEF={autoDemo:true,geminiKey:'',geminiModel:'gemini-flash-latest',ghToken:'',ghUser:'',ghDemos:'omniweb-demos',ghSites:'omniweb-sites',ghReady:0,siteBase:'',price:{MAD:1000,EUR:95,USD:100},showPrice:true,brand:'Omniweb',
  goal:5,threshold:60,w:{need:40,cap:35,young:25},purgeDays:90,maLang:'fr',legal:'Intérêt légitime B2B',psiKey:'',myWa:'212669580515',waBiz:true,
  sig:{fr:'Omniweb – Agence digitale',en:'Omniweb – Digital agency',ar:'Omniweb – وكالة رقمية'},
  last:{country:'FR',city:'',area:'',sector:'dentiste'},filters:{qual:true,phone:false,target:true,chain:true,tracked:true}};
@@ -543,7 +543,7 @@ function track(p){
  if(S.prospects[p.id])return S.prospects[p.id];
  const q={...p,status:'nouveau',addedAt:now(),history:[],notes:'',relances:[]};
  hist(q,'Ajouté au suivi (source : '+(p.src||'—')+')');
- S.prospects[q.id]=q;log('add',q);save();return q;
+ S.prospects[q.id]=q;log('add',q);save();setTimeout(autoTick,300);return q;
 }
 function setStatus(p,st,txt){
  p.status=st;p.updatedAt=now();hist(p,txt||('Statut : '+STL[st][1]));
@@ -720,17 +720,17 @@ async function shrink(file){
 }
 const slugOf=p=>{const a=x=>norm(x).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');return [a(p.name).slice(0,40)||'demo',a(p.city).slice(0,20),Math.random().toString(36).slice(2,6)].filter(Boolean).join('-')};
 
-const busy=t=>{if(M){M.busy=t;renderSheet()}};
-async function createDemo(p){
+const busy=(p,t)=>{if(M&&M.id===p.id){M.busy=t;renderSheet()}};
+async function createDemo(p,o){
  p=track(p);
- const m=M,lang=m.lang,showPrice=m.showPrice,photos=m.photos.slice(0,6),c=await gemini(demoPrompt(p,lang));
+ const lang=o.lang,showPrice=o.showPrice,photos=(o.photos||[]).slice(0,6),c=await gemini(demoPrompt(p,lang));
  if(!c||typeof c!=='object')throw new Error('Réponse Gemini vide : réessayez.');
  const slug=p.demo?.slug||slugOf(p);
  p.demo={slug,lang,format:fmtOf(p),content:c,photos:photos.length,at:now(),showPrice,state:'local',url:p.demo?.url||''};
  hist(p,'Démo générée ('+FMT[p.demo.format]+')');save();
- m.preview=photos;
- if(!ghReady()){toast('Démo prête en aperçu. Préparez GitHub dans Réglages pour la vidéo.');return}
- busy('Envoi de la démo sur GitHub…');
+ if(M&&M.id===p.id)M.preview=photos;
+ if(!ghReady()){if(!o.auto)toast('Démo prête en aperçu. Préparez GitHub dans Réglages pour la vidéo.');return}
+ busy(p,'Envoi de la démo sur GitHub…');
  const dir='demos/'+slug+'/';
  for(const [i,u] of photos.entries())await ghPut(S.settings.ghDemos,dir+`photo-${i+1}.jpg`,u.split(',')[1],'Photo '+slug);
  await ghPut(S.settings.ghDemos,dir+'index.html',b64s(buildDemo(p,c,photos.map((_,i)=>`photo-${i+1}.jpg`),lang)),'Démo '+slug);
@@ -739,7 +739,7 @@ async function createDemo(p){
  await startVideo(p);
 }
 async function startVideo(p){
- busy('Lancement du tournage…');
+ busy(p,'Lancement du tournage…');
  await ghJson(`/repos/${S.settings.ghUser}/${S.settings.ghDemos}/actions/workflows/video.yml/dispatches`,{method:'POST',body:JSON.stringify({ref:'main',inputs:{slug:p.demo.slug}})});
  p.demo.state='filming';p.demo.runAt=now();p.demo.runUrl='';hist(p,'Tournage de la vidéo lancé');save();
 }
@@ -754,7 +754,7 @@ async function tickRuns(){
    const run=(j.workflow_runs||[]).find(r=>(r.display_title||'').endsWith(p.demo.slug)&&Date.parse(r.created_at)>=p.demo.runAt-120000);
    if(run){p.demo.runUrl=run.html_url;
     if(run.status==='completed'){
-     if(run.conclusion==='success'){p.demo.state='video';p.demo.videoAt=now();hist(p,'Vidéo prête');toast('Vidéo prête : '+p.name)}
+     if(run.conclusion==='success'){p.demo.state='video';p.demo.videoAt=now();hist(p,'Vidéo prête');toast('Vidéo prête : '+p.name);prefetchVideo(p)}
      else{p.demo.state='failed';hist(p,'Échec du tournage');toast('Échec du tournage : '+p.name,true)}
     }}
    else if(now()-p.demo.runAt>15*60e3){p.demo.state='failed';hist(p,'Tournage introuvable')}
@@ -791,16 +791,59 @@ async function cleanTrash(){
   }
  }catch(e){}finally{cleaning=false}
 }
+const VC={}; // vidéos déjà téléchargées (mémoire de la session)
+async function prefetchVideo(p){
+ const k=p.demo?.slug;if(!k||VC[k]||VC['…'+k]||!ghReady())return;VC['…'+k]=1;
+ try{VC[k]=await videoFile(p)}catch(e){}delete VC['…'+k];
+ if(M?.id===p.id)renderSheet();else if(!M&&cur()==='accueil')render();
+}
 async function videoFile(p){
  const u8=await ghRaw(S.settings.ghDemos,`videos/${p.demo.slug}.mp4`,'videos');
  return new File([u8],(p.demo.slug)+'.mp4',{type:'video/mp4'});
 }
+// Création automatique : une démo à la fois pour chaque prospect suivi (À contacter / En cours) qui n'en a pas
+let autoBusy=false,autoPause=0;
+async function autoTick(){
+ const s=S.settings;if(autoBusy||!s.autoDemo||!ghReady()||!s.geminiKey||now()<autoPause)return;
+ const p=Object.values(S.prospects).filter(p=>!p.demo&&!p.demoSkip&&(p.status==='nouveau'||p.status==='encours')).sort((a,b)=>a.addedAt-b.addedAt)[0];
+ if(!p)return;autoBusy=true;
+ try{await createDemo(p,{lang:langFor(p),showPrice:s.showPrice,photos:[],auto:true});p.demoFails=0;delete p.demoErr}
+ catch(e){
+  queueDemoDel(p);p.demoFails=(p.demoFails||0)+1;p.demoErr=e.message;
+  if(/Quota/i.test(e.message))autoPause=now()+90e3;
+  else if(/clé|Jeton|Modèle/i.test(e.message))autoPause=now()+10*60e3;
+  else if(p.demoFails>=3){p.demoSkip=true;hist(p,'Démo automatique abandonnée : '+e.message)}
+  save();
+ }
+ finally{autoBusy=false;if(M?.id===p.id)renderSheet();else if(!M&&cur()==='accueil')render()}
+}
+const autoOn=()=>S.settings.autoDemo&&ghReady()&&S.settings.geminiKey;
+function contactNow(p,lang){
+ p.contactedAt=now();p.consent={at:now(),source:p.src||'—',legal:S.settings.legal};
+ p.status='encours';p.updatedAt=now();hist(p,'Message WhatsApp ouvert ('+lang.toUpperCase()+')');log('contact',p);save();
+}
+function readyCard(){
+ const P=Object.values(S.prospects).filter(p=>p.status==='nouveau'||p.status==='encours');
+ const ready=P.filter(p=>p.demo?.state==='video'&&!p.demo.done).sort((a,b)=>(a.demo.videoAt||0)-(b.demo.videoAt||0));
+ const wip=P.filter(p=>!p.demo&&!p.demoSkip||p.demo?.state==='filming').length;
+ setTimeout(()=>ready.filter(p=>p.contactedAt&&!p.demo.sentAt).slice(0,8).forEach(prefetchVideo),0);
+ const step=p=>{const d=p.demo,id=esc(p.id),lang=langFor(p);
+  if(!p.contactedAt)return p.phone?`<a class="btn pri" data-a="qmsg" data-id="${id}" href="${esc(waHref(p,message(p,lang,'')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le message</a>`:`<button class="btn" data-a="open" data-id="${id}">Ajouter le numéro</button>`;
+  if(!d.sentAt)return VC[d.slug]?`<button class="btn pri" data-a="qvid" data-id="${id}">${ic('wa',18)}Il a dit oui : envoyer la vidéo</button>`:`<button class="btn" disabled>Téléchargement de la vidéo…</button>`;
+  if(!d.url)return`<button class="btn" data-a="qpub" data-id="${id}">${ic('globe',18)}Publier le site</button>`;
+  return`<a class="btn pri" data-a="qlink" data-id="${id}" href="${esc(waHref(p,message(p,lang,'link')))}" target="_blank" rel="noopener">${ic('wa',18)}Envoyer le lien et le prix</a>`;
+ };
+ const lab=p=>!p.contactedAt?'1 · Premier message':!p.demo.sentAt?'2 · Vidéo, après sa réponse':!p.demo.url?'3 · Mise en ligne':'4 · Lien et prix';
+ return`<div class="card" style="margin-bottom:12px"><div class="head" style="margin-bottom:6px"><h2>Prêts à envoyer</h2><span class="tag ${autoOn()?'acc':''}">${autoOn()?(wip?wip+' démo'+(wip>1?'s':'')+' en préparation':'Démos automatiques actives'):'Démos automatiques en pause'}</span></div>
+  ${!autoOn()?`<p class="mut sm">Activez-les dans Réglages › Démos et vidéos (clé Gemini, jeton GitHub, « Préparer GitHub »).</p>`:''}
+  <div class="list">${ready.length?ready.map(p=>`<div class="row" style="flex-wrap:wrap"><div class="av">${initials(p.name)}</div><div class="grow" style="min-width:150px;cursor:pointer" data-a="open" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="meta">${lab(p)}${p.contactedAt&&!p.repliedAt?' · contacté il y a '+daysAgo(p.contactedAt)+' j':''}</div></div>${step(p)}</div>`).join(''):`<div class="empty"><b>Rien à envoyer pour l'instant</b>Ajoutez des prospects au Suivi : leur démo et leur vidéo se préparent toutes seules.</div>`}</div></div>`;
+}
 function demoCard(p){
  const d=p.demo,busy=!!M.busy,fm=FMT[fmtOf(p)];
- const st=!d?'Pas encore de démo':d.state==='filming'?'Vidéo en tournage (2 à 4 min)…':d.state==='video'?'Vidéo prête':d.state==='failed'?'Échec du tournage':'Aperçu seulement (GitHub non préparé)';
+ const st=!d?(p.demoSkip?'Démo automatique abandonnée':autoOn()&&(p.status==='nouveau'||p.status==='encours')?'En file d\'attente (automatique)':'Pas encore de démo'):d.state==='filming'?'Vidéo en tournage (2 à 4 min)…':d.state==='video'?'Vidéo prête':d.state==='failed'?'Échec du tournage':'Aperçu seulement (GitHub non préparé)';
  const dis=busy?'disabled':'';
  return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Démo site</h2><span class="tag ${d?.state==='video'?'acc':''}">${esc(st)}</span></div>
-  <p class="mut sm" style="margin:4px 0 12px">${esc(fm)} · textes rédigés par Gemini en ${({fr:'français',en:'anglais',ar:'arabe'})[M.lang]} · bandeau « Maquette ${esc(S.settings.brand)} » et page invisible sur Google.</p>
+  ${p.demoErr&&!d?`<p class="sm" style="color:var(--bad);margin-top:6px">${esc(p.demoErr)}</p>`:''}<p class="mut sm" style="margin:4px 0 12px">${esc(fm)} · textes rédigés par Gemini en ${({fr:'français',en:'anglais',ar:'arabe'})[M.lang]} · bandeau « Maquette ${esc(S.settings.brand)} » et page invisible sur Google.</p>
   <div class="form">
    <label class="f full">Infos copiées depuis Google Maps (facultatif)<textarea class="in" id="dInfo" style="min-height:90px" placeholder="Services, spécialités, horaires, ambiance…">${esc(p.demoInfo||'')}</textarea></label>
    <label class="f full">Photos (facultatif, 6 au maximum, la première sert de grande image)<input type="file" id="dPhotos" accept="image/*" multiple class="in" style="padding:10px"></label>
@@ -809,7 +852,7 @@ function demoCard(p){
   <label class="chk"><input type="checkbox" id="dPrice" ${M.showPrice?'checked':''}>Afficher « ${esc((VID[M.lang]||VID.fr).p.replace('{x}',priceTxt(p,M.lang)))} » à la fin de la vidéo</label>
   <div class="btns"><button class="btn pri" data-a="demo" ${dis}>${ic('spark',18)}${d?'Recréer la démo':'Créer la démo'}</button>${d?`<button class="btn" data-a="dprev" ${dis}>Aperçu</button>`:''}${d&&d.state==='failed'&&ghReady()?`<button class="btn" data-a="drefilm" ${dis}>Relancer le tournage</button>`:''}${d?.runUrl&&d.state==='failed'?`<a class="btn ghost sm" href="${esc(d.runUrl)}" target="_blank" rel="noopener">Voir l'erreur</a>`:''}</div>
   ${busy?`<p class="sm" style="margin-top:10px">${esc(M.busy)}</p>`:''}
-  ${d?.state==='video'?`<hr><h3 style="margin-bottom:8px">Vidéo</h3><div class="btns">${M.vfile?`<button class="btn pri" data-a="vshare">${ic('wa',18)}Partager sur WhatsApp</button><button class="btn" data-a="vsave">Télécharger</button>`:`<button class="btn pri" data-a="vload" ${dis}>Préparer la vidéo</button>`}</div><p class="mut sm" style="margin-top:6px">Envoyez-la seulement si le prospect a répondu « oui » au premier message.</p>`:''}
+  ${d?.state==='video'?`<hr><h3 style="margin-bottom:8px">Vidéo</h3><div class="btns">${VC[d.slug]?`<button class="btn pri" data-a="vshare">${ic('wa',18)}Partager sur WhatsApp</button><button class="btn" data-a="vsave">Télécharger</button>`:`<button class="btn" disabled>Téléchargement de la vidéo…</button>`}</div><p class="mut sm" style="margin-top:6px">Envoyez-la seulement si le prospect a répondu « oui » au premier message.</p>`:''}
   ${d&&d.state!=='local'&&ghReady()?`<hr><h3 style="margin-bottom:8px">Site en ligne</h3>${d.url?`<p class="sm" style="word-break:break-all"><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></p><div class="btns" style="margin-top:8px"><button class="btn" data-a="dlinkmsg">Message avec le lien</button><button class="btn ghost sm" data-a="dlinkcopy">${ic('copy',16)}Copier</button><button class="btn ghost sm" data-a="dunpub" style="color:var(--bad)" ${dis}>Retirer</button></div><p class="mut sm" style="margin-top:6px">Le lien fonctionne 1 à 2 minutes après la publication.</p>`:`<div class="btns"><button class="btn" data-a="dpub" ${dis}>${ic('globe',18)}Publier le site</button></div><p class="mut sm" style="margin-top:6px">À faire quand le prospect s'intéresse : le dépôt des sites est public.</p>`}`:''}
  </div>`;
 }
@@ -848,6 +891,7 @@ function vHome(){
  const act=[...E].reverse().slice(0,8);
  const lab={add:'Ajouté',contact:'Message envoyé',reply:'A répondu',done:'Traité',refuse:'Refusé',relance:'Relancé',purge:'Purge automatique'};
  return`<div class="head"><div><h1>Prospection du jour</h1><p>${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</p></div><a class="btn pri" href="#recherche">${ic('search',18)}Trouver des prospects</a></div>
+ ${readyCard()}
  <div class="kpis">
   <div class="card kpi acc"><h3 class="mut">Qualifiés contactés aujourd'hui</h3><div class="big">${tq}<span style="font-size:22px"> / ${st.goal}</span></div><div class="prog"><i style="width:${Math.min(100,tq/st.goal*100)}%"></i></div></div>
   <div class="card kpi"><h3>Série d'objectifs tenus</h3><div class="big">${streak}</div><p class="mut sm">jour${streak>1?'s':''} d'affilée</p></div>
@@ -956,6 +1000,7 @@ function vSettings(){
   <label class="f">Dépôt public des sites publiés<input class="in" data-s="ghSites" value="${esc(s.ghSites)}"></label>
   <label class="f full">Adresse des sites publiés (facultatif, domaine perso)<input class="in" data-s="siteBase" value="${esc(s.siteBase)}" placeholder="Ex. https://demo.omniweb.ma : sinon l'adresse github.io"></label>
   ${num('price.MAD','Prix de départ (MAD)',s.price.MAD,0,1e6)}${num('price.EUR','Prix de départ (EUR)',s.price.EUR,0,1e6)}${num('price.USD','Prix de départ (USD)',s.price.USD,0,1e6)}
+  <label class="f">Démos automatiques<select class="in" data-s="autoDemo"><option value="1" ${s.autoDemo?'selected':''}>Pour chaque prospect ajouté au Suivi</option><option value="" ${s.autoDemo?'':'selected'}>Désactivées (bouton dans la fiche)</option></select></label>
   <label class="f">Prix à la fin des vidéos<select class="in" data-s="showPrice"><option value="1" ${s.showPrice?'selected':''}>Affiché par défaut</option><option value="" ${s.showPrice?'':'selected'}>Masqué par défaut</option></select></label>
  </div>
  <div class="btns" style="margin-top:12px"><button class="btn pri" data-a="ghsetup">${s.ghReady?'Vérifier GitHub':'Préparer GitHub'}</button><span class="tag ${s.ghReady?'acc':''}">${s.ghReady?'Prêt · compte '+esc(s.ghUser):'GitHub pas encore préparé'}</span></div>
@@ -1090,19 +1135,26 @@ const A={
  import:()=>$('#importFile').click(),
  reset:b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer : tout effacer';return}S={prospects:{},excl:{},events:[],trash:[],settings:structuredClone(DEF)};save();R={list:[],ctx:null,page:1};saveR();render();toast('Données effacées')},
  exdel:b=>{delete S.excl[b.dataset.k];save();render()},
+ qmsg:(b,e)=>{const p=S.prospects[b.dataset.id];if(!p)return;if(p.phone===myWa()){e.preventDefault();toast('C\'est votre propre numéro WhatsApp Business',true);return}contactNow(p,langFor(p));setTimeout(render,50)},
+ qvid:async b=>{const p=S.prospects[b.dataset.id],f=VC[p?.demo?.slug];if(!f)return;
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;toast('Partage impossible : ouvrez la fiche › Télécharger',true);return}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('Vidéo téléchargée : envoyez-la depuis WhatsApp')}
+  if(!p.repliedAt){p.repliedAt=now();log('reply',p)}p.demo.sentAt=now();p.updatedAt=now();hist(p,'Vidéo de démo envoyée');save();render()},
+ qpub:async b=>{const p=S.prospects[b.dataset.id];b.disabled=true;b.textContent='Publication…';try{await publishDemo(p);toast('Site publié : le lien fonctionne d\'ici 1 à 2 minutes')}catch(e){toast(e.message,true)}render()},
+ qlink:b=>{const p=S.prospects[b.dataset.id];if(!p)return;p.demo.done=true;hist(p,'Lien et prix envoyés');save();setTimeout(render,50)},
  ghsetup:async b=>{b.disabled=true;b.textContent='Préparation (30 s)…';try{await ghSetup();toast('GitHub est prêt')}catch(e){toast(e.message,true)}render()},
  demo:async()=>{const p=getP(M.id);M.busy='Gemini rédige la démo (10 à 40 s)…';renderSheet();
-  try{await createDemo(p);if(M)M.busy='';if(M&&getP(M.id)?.demo?.state==='filming')toast('Tournage lancé : la vidéo arrive dans 2 à 4 minutes')}catch(e){if(M)M.busy='';toast(e.message,true)}
-  if(M)M.vfile=null;render()},
+  try{await createDemo(p,{lang:M.lang,showPrice:M.showPrice,photos:M.photos});if(M)M.busy='';if(M&&getP(M.id)?.demo?.state==='filming')toast('Tournage lancé : la vidéo arrive dans 2 à 4 minutes')}catch(e){if(M)M.busy='';toast(e.message,true)}
+  render()},
  dprev:async()=>{const p=getP(M.id);M.busy='Préparation de l\'aperçu…';renderSheet();try{const ph=await demoPhotos(p);showPreview(buildDemo(p,p.demo.content,ph,p.demo.lang||M.lang))}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
  pvclose:()=>$('#pv')?.remove(),
  drefilm:async()=>{const p=getP(M.id);try{await startVideo(p)}catch(e){toast(e.message,true)}if(M)M.busy='';render()},
  dphclear:()=>{M.photos=[];M.preview=null;renderSheet()},
  vload:async()=>{const p=getP(M.id);M.busy='Téléchargement de la vidéo…';renderSheet();try{M.vfile=await videoFile(p)}catch(e){toast(e.status===404?'Vidéo introuvable : relancez le tournage.':e.message,true)}if(M)M.busy='';renderSheet()},
- vshare:async()=>{const p=getP(M.id),f=M.vfile;if(!f)return;
-  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});hist(p,'Vidéo de démo partagée');save();renderSheet()}catch(e){if(e.name!=='AbortError')toast('Partage impossible : utilisez Télécharger',true)}}
+ vshare:async()=>{const p=getP(M.id),f=VC[p.demo?.slug];if(!f)return;
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});p.demo.sentAt=now();hist(p,'Vidéo de démo partagée');save();renderSheet()}catch(e){if(e.name!=='AbortError')toast('Partage impossible : utilisez Télécharger',true)}}
   else{A.vsave();toast('Partage non disponible ici : la vidéo est téléchargée')}},
- vsave:()=>{const f=M.vfile;if(!f)return;const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
+ vsave:()=>{const f=VC[getP(M.id).demo?.slug];if(!f)return;const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},
  dpub:async()=>{const p=getP(M.id);M.busy='Publication sur GitHub Pages…';renderSheet();try{await publishDemo(p);toast('Site publié : en ligne d\'ici 1 à 2 minutes')}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
  dunpub:async b=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmer le retrait';return}const p=getP(M.id);M.busy='Retrait du site…';renderSheet();try{await unpublishDemo(p);toast('Site retiré')}catch(e){toast(e.message,true)}if(M)M.busy='';renderSheet()},
  dlinkmsg:()=>{M.text=message(getP(M.id),M.lang,'link');renderSheet();$('#msg')?.scrollIntoView({behavior:'smooth',block:'center'})},
@@ -1147,7 +1199,7 @@ document.addEventListener('change',async e=>{
  if(t.dataset.s){
   const path=t.dataset.s.split('.'),o=path.length>1?S.settings[path[0]]:S.settings,k=path.at(-1);
   if(k==='myWa'){const n=normPhone(t.value,'MA');if(!n){toast('Numéro non reconnu',true);return}o[k]=n;save();render();toast('Numéro WhatsApp Business enregistré');return}
-  o[k]=t.type==='number'?Math.max(0,+t.value||0):k==='waBiz'||k==='showPrice'?!!t.value:t.value.trim();if(/^gh(Token|Demos|Sites)$/.test(k)){S.settings.ghReady=0;save();render()}save();if(t.type==='number')render();toast('Réglage enregistré');
+  o[k]=t.type==='number'?Math.max(0,+t.value||0):k==='waBiz'||k==='showPrice'||k==='autoDemo'?!!t.value:t.value.trim();if(/^gh(Token|Demos|Sites)$/.test(k)){S.settings.ghReady=0;save();render()}save();if(t.type==='number')render();toast('Réglage enregistré');
  }
  if(t.id==='importFile'&&t.files[0]){
   try{const d=JSON.parse(await t.files[0].text());if(!d.prospects||!d.settings)throw 0;const keep={geminiKey:S.settings.geminiKey,ghToken:S.settings.ghToken};d.settings={...d.settings,...Object.fromEntries(Object.entries(keep).filter(([k,v])=>v&&!d.settings[k]))};localStorage.setItem(KEY,JSON.stringify(d));S=load();render();toast('Données importées')}
@@ -1209,7 +1261,8 @@ function handleShare(){
 window.SP={get R(){return R},get S(){return S},search,geocode,overpass}; // aide au débogage (console)
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 purge();setInterval(purge,36e5);
-cleanTrash();tickRuns();setInterval(()=>{tickRuns();cleanTrash()},20000);
+cleanTrash();tickRuns();setTimeout(autoTick,1500);setInterval(()=>{tickRuns();cleanTrash();autoTick()},20000);
+Object.values(S.prospects).filter(p=>p.demo?.state==='video'&&p.contactedAt&&!p.demo.sentAt).slice(0,8).forEach(p=>setTimeout(()=>prefetchVideo(p),3000));
 handleShare();
 render();
 if(SHARE)parsePaste(SHARE);
